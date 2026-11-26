@@ -4,6 +4,7 @@ export type BlogStatus = 'draft' | 'published';
 
 export interface IBlogPost {
   title: string;
+  seoTitle: string;
   slug: string;
   metaDescription: string;
   excerpt: string;
@@ -25,6 +26,12 @@ const BlogPostSchema = new mongoose.Schema<IBlogPost>(
       required: [true, 'Please provide a title'],
       trim: true,
       maxlength: [200, 'Title cannot exceed 200 characters'],
+    },
+    seoTitle: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [200, 'SEO title cannot exceed 200 characters'],
     },
     slug: {
       type: String,

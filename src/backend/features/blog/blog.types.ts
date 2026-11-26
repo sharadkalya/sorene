@@ -5,6 +5,7 @@ export type BlogStatus = 'draft' | 'published';
 export interface BlogPostRecord {
   id: string;
   title: string;
+  seoTitle: string;
   slug: string;
   metaDescription: string;
   excerpt: string;

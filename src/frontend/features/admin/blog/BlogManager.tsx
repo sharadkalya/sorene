@@ -9,6 +9,7 @@ import TextInput from '@/frontend/components/TextInput';
 interface BlogPostRecord {
   id: string;
   title: string;
+  seoTitle: string;
   slug: string;
   metaDescription: string;
   excerpt: string;
@@ -29,6 +30,7 @@ interface BlogManagerProps {
 
 interface BlogForm {
   title: string;
+  seoTitle: string;
   slug: string;
   status: 'draft' | 'published';
   metaDescription: string;
@@ -43,6 +45,7 @@ interface BlogForm {
 
 const EMPTY_FORM: BlogForm = {
   title: '',
+  seoTitle: '',
   slug: '',
   status: 'draft',
   metaDescription: '',
@@ -87,6 +90,7 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
   const openEdit = (post: BlogPostRecord) => {
     setForm({
       title: post.title,
+      seoTitle: post.seoTitle ?? '',
       slug: post.slug,
       status: post.status,
       metaDescription: post.metaDescription ?? '',
@@ -120,6 +124,7 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
 
     const payload: Record<string, unknown> = {
       title: form.title.trim(),
+      seoTitle: form.seoTitle.trim(),
       metaDescription: form.metaDescription.trim(),
       excerpt: form.excerpt.trim(),
       authorName: form.authorName.trim(),
@@ -283,6 +288,17 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
                     onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))}
                     placeholder="Post title"
                   />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium">SEO title</span>
+                  <TextInput
+                    type="text"
+                    value={form.seoTitle}
+                    onChange={(event) => setForm((prev) => ({ ...prev, seoTitle: event.target.value }))}
+                    placeholder="Optional search-result title"
+                  />
+                  <span className="text-xs text-base-content/60">Shown in search results. Leave blank to use the post title.</span>
                 </div>
 
                 <div className="flex flex-col gap-2">

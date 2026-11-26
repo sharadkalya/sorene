@@ -85,6 +85,7 @@ export async function createBlogPost(input: unknown): Promise<BlogPostRecord> {
 
   return repo.createPost({
     title: data.title,
+    seoTitle: data.seoTitle ?? '',
     slug,
     metaDescription: data.metaDescription ?? '',
     excerpt: data.excerpt ?? '',
@@ -111,6 +112,7 @@ export async function updateBlogPost(id: string, input: unknown): Promise<BlogPo
   const patch: Record<string, unknown> = {};
 
   if (data.title !== undefined) patch.title = data.title;
+  if (data.seoTitle !== undefined) patch.seoTitle = data.seoTitle;
   if (data.metaDescription !== undefined) patch.metaDescription = data.metaDescription;
   if (data.excerpt !== undefined) patch.excerpt = data.excerpt;
   if (data.content !== undefined) patch.content = data.content;

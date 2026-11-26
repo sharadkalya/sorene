@@ -11,6 +11,7 @@ type DocWithId<T> = T & { _id: { toString(): string } };
 
 export interface BlogPostData {
   title: string;
+  seoTitle?: string;
   slug: string;
   metaDescription?: string;
   excerpt?: string;
@@ -27,6 +28,7 @@ function toBlogPostRecord(doc: DocWithId<IBlogPost>): BlogPostRecord {
   return {
     id: doc._id.toString(),
     title: doc.title,
+    seoTitle: doc.seoTitle ?? '',
     slug: doc.slug,
     metaDescription: doc.metaDescription ?? '',
     excerpt: doc.excerpt ?? '',

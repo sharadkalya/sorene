@@ -274,7 +274,8 @@ appear in the sitemap; drafts are hidden from the storefront.
 
 | Field | Type | Constraints |
 | --- | --- | --- |
-| `title` | `String` | required, trimmed, ≤200 chars; H1 + `<title>` |
+| `title` | `String` | required, trimmed, ≤200 chars; on-page H1 |
+| `seoTitle` | `String` | optional, default `''`, trimmed, ≤200; search-result `<title>` override, falls back to `title` |
 | `slug` | `String` | required, unique, lowercased, trimmed; admin-defined or generated from `title` |
 | `metaDescription` | `String` | optional, default `''`, ≤300; `<meta name="description">` + og:description |
 | `excerpt` | `String` | optional, default `''`, ≤300; shown on the blog index |

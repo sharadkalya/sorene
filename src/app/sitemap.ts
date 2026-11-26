@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getStorefrontPosts } from '@/backend/features/blog/blog.service';
+import { listStorefrontPosts } from '@/backend/features/blog/storefront';
 import { getSiteUrl } from '@/common/env';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   try {
-    const posts = await getStorefrontPosts();
+    const posts = await listStorefrontPosts();
     for (const post of posts) {
       entries.push({
         url: `${siteUrl}/blog/${post.slug}`,

@@ -5,8 +5,6 @@ import { getSiteUrl } from '@/common/env';
 import type { BlogPostRecord } from '@/backend/features/blog/blog.types';
 import BlogArticle from '@/frontend/features/storefront/BlogArticle';
 
-export const dynamic = 'force-dynamic';
-
 function formatDate(value: string | null): string {
   if (!value) return '';
   return new Date(value).toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -28,13 +26,14 @@ export async function generateMetadata({
 
   const canonical = canonicalUrlFor(post);
   const description = post.metaDescription || post.excerpt || '';
+  const pageTitle = post.seoTitle || post.title;
 
   return {
-    title: post.title,
+    title: pageTitle,
     description: description || undefined,
     alternates: { canonical },
     openGraph: {
-      title: post.title,
+      title: pageTitle,
       description,
       type: 'article',
       url: canonical,
@@ -45,7 +44,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.title,
+      title: pageTitle,
       description,
       images: post.coverImageUrl ? [post.coverImageUrl] : undefined,
     },

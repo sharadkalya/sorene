@@ -20,6 +20,7 @@ vi.mock('./blog.repository', () => ({
 const postRecord = {
   id: 'b1',
   title: 'Caring for Full-Grain Leather',
+  seoTitle: '',
   slug: 'caring-for-full-grain-leather',
   metaDescription: '',
   excerpt: '',

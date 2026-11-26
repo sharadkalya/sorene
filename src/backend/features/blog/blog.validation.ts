@@ -15,6 +15,7 @@ const tagField = z
 
 export const blogPostInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200, 'Title cannot exceed 200 characters'),
+  seoTitle: z.string().trim().max(200, 'SEO title cannot exceed 200 characters').optional(),
   slug: z.string().trim().max(120, 'Slug cannot exceed 120 characters').optional(),
   metaDescription: z
     .string()
