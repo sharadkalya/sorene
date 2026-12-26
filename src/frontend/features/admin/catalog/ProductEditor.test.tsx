@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AdminProductRecord } from '@/backend/features/catalog/catalog.types';
 
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock('./api', () => ({
 
 import ProductEditor from './ProductEditor';
 
-const product = {
+const product: AdminProductRecord = {
   id: 'p1',
   name: 'The Arch Bag',
   slug: 'the-arch-bag',
@@ -26,9 +27,10 @@ const product = {
   price: 240,
   compareAtPrice: null,
   images: [],
+  hoverImage: null,
   categories: [],
   collections: [],
-  status: 'draft' as const,
+  status: 'draft',
   featured: false,
   materialInfo: '',
   manufacturingInfo: '',
@@ -60,8 +62,10 @@ function flushAnimationFrames() {
   });
 }
 
-function renderEditor() {
-  const view = render(<ProductEditor product={product} categories={[category]} collections={[]} />);
+function renderEditor(overrides: Partial<AdminProductRecord> = {}) {
+  const view = render(
+    <ProductEditor product={{ ...product, ...overrides }} categories={[category]} collections={[]} />,
+  );
   flushAnimationFrames();
   return view;
 }
@@ -218,6 +222,60 @@ describe('ProductEditor', () => {
     expect(mocks.updateProduct).toHaveBeenCalledWith(
       'p1',
       expect.objectContaining({ status: 'out_of_stock' }),
+    );
+  });
+
+  it('shows hover image guidance and saves the selected hover image', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({
+      images: [
+        'https://example.com/one.jpg',
+        'https://example.com/two.jpg',
+        'https://example.com/three.jpg',
+      ],
+    });
+
+    expect(
+      screen.getByText(/Choose the image shoppers see when they hover over this product card/i),
+    ).toBeTruthy();
+    const radios = screen.getAllByRole('radio', { name: /Hover image/ });
+    expect(radios).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Hover image 3' }));
+    expect((screen.getByRole('radio', { name: 'Hover image 3' }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ hoverImage: 'https://example.com/three.jpg' }),
+    );
+  });
+
+  it('clears the hover image when that image is removed', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({
+      images: ['https://example.com/one.jpg', 'https://example.com/two.jpg'],
+      hoverImage: 'https://example.com/two.jpg',
+    });
+
+    expect(
+      (screen.getByRole('radio', { name: 'Hover image 2' }) as HTMLInputElement).checked,
+    ).toBe(true);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove image' })[1]);
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ hoverImage: null }),
     );
   });
 

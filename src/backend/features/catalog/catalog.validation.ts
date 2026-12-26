@@ -45,6 +45,7 @@ const productCompareAtPriceField = z.coerce
   .min(0, 'Compare-at price cannot be negative')
   .nullable();
 const productImagesField = z.array(imageUrl).max(12, 'A product can have at most 12 images');
+const productHoverImageField = imageUrl.nullable();
 const productCategoriesField = z.array(z.string().min(1)).max(30, 'Too many categories');
 const productCollectionsField = z.array(z.string().min(1)).max(30, 'Too many collections');
 const productStatusField = z.enum(PRODUCT_STATUSES);
@@ -81,6 +82,7 @@ export const productCreateSchema = z.object({
   price: productPriceField.default(0),
   compareAtPrice: productCompareAtPriceField.optional(),
   images: productImagesField.default([]),
+  hoverImage: productHoverImageField.optional(),
   categories: productCategoriesField.default([]),
   collections: productCollectionsField.default([]),
   status: productStatusField.default('draft'),
@@ -97,6 +99,7 @@ export const productUpdateSchema = z.object({
   price: productPriceField.optional(),
   compareAtPrice: productCompareAtPriceField.optional(),
   images: productImagesField.optional(),
+  hoverImage: productHoverImageField.optional(),
   categories: productCategoriesField.optional(),
   collections: productCollectionsField.optional(),
   status: productStatusField.optional(),

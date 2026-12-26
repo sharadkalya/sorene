@@ -64,6 +64,7 @@ const productRecord = {
   price: 240,
   compareAtPrice: null,
   images: [],
+  hoverImage: null,
   categories: [],
   collections: [],
   status: 'draft' as const,
@@ -217,6 +218,41 @@ describe('createProduct', () => {
       expect.objectContaining({ color: { name: 'Sun bright', hex: '#ffffff' } }),
     );
   });
+
+  it('persists a hover image that belongs to the product images', async () => {
+    vi.mocked(repo.findExistingCategoryIds).mockResolvedValue([]);
+    vi.mocked(repo.findExistingCollectionIds).mockResolvedValue([]);
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.createProduct).mockResolvedValue({
+      ...productRecord,
+      hoverImage: 'https://example.com/2.jpg',
+    });
+
+    await createProduct({
+      name: 'The Arch Bag',
+      images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      hoverImage: 'https://example.com/2.jpg',
+    });
+
+    expect(repo.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ hoverImage: 'https://example.com/2.jpg' }),
+    );
+  });
+
+  it('rejects a hover image that is not one of the product images', async () => {
+    vi.mocked(repo.findExistingCategoryIds).mockResolvedValue([]);
+    vi.mocked(repo.findExistingCollectionIds).mockResolvedValue([]);
+
+    await expect(
+      createProduct({
+        name: 'The Arch Bag',
+        images: ['https://example.com/1.jpg'],
+        hoverImage: 'https://example.com/other.jpg',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    expect(repo.createProduct).not.toHaveBeenCalled();
+  });
 });
 
 describe('updateProduct', () => {
@@ -254,6 +290,55 @@ describe('updateProduct', () => {
 
     await updateProduct('p1', { color: null });
     expect(repo.updateProduct).toHaveBeenCalledWith('p1', expect.objectContaining({ color: null }));
+  });
+
+  it('updates and clears the hover image', async () => {
+    const images = [
+      'https://example.com/1.jpg',
+      'https://example.com/2.jpg',
+      'https://example.com/3.jpg',
+    ];
+    vi.mocked(repo.getProductById).mockResolvedValue({
+      ...productRecord,
+      images,
+      hoverImage: 'https://example.com/2.jpg',
+    });
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', { hoverImage: 'https://example.com/3.jpg' });
+    expect(repo.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ hoverImage: 'https://example.com/3.jpg' }),
+    );
+
+    await updateProduct('p1', { hoverImage: null });
+    expect(repo.updateProduct).toHaveBeenCalledWith('p1', expect.objectContaining({ hoverImage: null }));
+  });
+
+  it('rejects a hover image not present in the product images', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue({
+      ...productRecord,
+      images: ['https://example.com/1.jpg'],
+    });
+
+    await expect(
+      updateProduct('p1', { hoverImage: 'https://example.com/other.jpg' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    expect(repo.updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('clears a stale hover image when its image is removed', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue({
+      ...productRecord,
+      images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      hoverImage: 'https://example.com/2.jpg',
+    });
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', { images: ['https://example.com/1.jpg'] });
+
+    expect(repo.updateProduct).toHaveBeenCalledWith('p1', expect.objectContaining({ hoverImage: null }));
   });
 });
 

@@ -21,6 +21,7 @@ export interface UpdateProductInput {
   price?: number;
   compareAtPrice?: number | null;
   images?: string[];
+  hoverImage?: string | null;
   categories?: string[];
   collections?: string[];
   status?: ProductStatus;

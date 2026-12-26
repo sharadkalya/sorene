@@ -12,6 +12,7 @@ import type {
 import Button from '@/frontend/components/Button';
 import Checkbox from '@/frontend/components/Checkbox';
 import ColorInput from '@/frontend/components/ColorInput';
+import Radio from '@/frontend/components/Radio';
 import Select from '@/frontend/components/Select';
 import Switch from '@/frontend/components/Switch';
 import Textarea from '@/frontend/components/Textarea';
@@ -27,6 +28,7 @@ const SECTIONS = [
   { id: 'description', label: 'Description' },
   { id: 'details', label: 'Materials & manufacturing' },
   { id: 'images', label: 'Images' },
+  { id: 'hover-image', label: 'Hover image' },
   { id: 'organization', label: 'Categories & collections' },
 ] as const;
 
@@ -48,6 +50,7 @@ interface ProductForm {
   price: string;
   compareAtPrice: string;
   images: string[];
+  hoverImage: string | null;
   categoryIds: string[];
   collectionIds: string[];
   status: ProductStatus;
@@ -114,6 +117,7 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     price,
     compareAtPrice,
     images: form.images,
+    hoverImage: form.hoverImage,
     categories: form.categoryIds,
     collections: form.collectionIds,
     status: form.status,
@@ -137,6 +141,7 @@ export default function ProductEditor({ product, categories, collections }: Prod
     price: String(product.price),
     compareAtPrice: product.compareAtPrice != null ? String(product.compareAtPrice) : '',
     images: product.images,
+    hoverImage: product.hoverImage ?? null,
     categoryIds: product.categories.map((category) => category.id),
     collectionIds: product.collections.map((collection) => collection.id),
     status: product.status,
@@ -487,8 +492,82 @@ export default function ProductEditor({ product, categories, collections }: Prod
               <ImageUploader
                 images={form.images}
                 max={12}
-                onChange={(images) => setForm((prev) => ({ ...prev, images }))}
+                onChange={(images) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    images,
+                    hoverImage:
+                      prev.hoverImage && images.includes(prev.hoverImage) ? prev.hoverImage : null,
+                  }))
+                }
               />
+            </div>
+          </section>
+
+          <section id="hover-image" className="card bg-base-100 border border-base-300 scroll-mt-6">
+            <div className="card-body gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-lg font-semibold">Hover image</h2>
+                  <p className="text-sm text-base-content/70">
+                    Choose the image shoppers see when they hover over this product card. If you
+                    leave it unselected, the second image is used automatically. Products with only
+                    one image have no hover image.
+                  </p>
+                </div>
+                {form.hoverImage && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setForm((prev) => ({ ...prev, hoverImage: null }))}
+                  >
+                    Clear selection
+                  </Button>
+                )}
+              </div>
+
+              {form.images.length === 0 ? (
+                <p className="text-sm text-base-content/50">
+                  No images uploaded yet. Add images in the Images section first.
+                </p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {form.images.map((image, index) => {
+                      const selected = form.hoverImage === image;
+                      return (
+                        <Radio
+                          key={image}
+                          name="hover-image"
+                          color="primary"
+                          size="sm"
+                          aria-label={`Hover image ${index + 1}`}
+                          checked={selected}
+                          onChange={() => setForm((prev) => ({ ...prev, hoverImage: image }))}
+                          className="absolute top-2 left-2 z-10 bg-base-100"
+                          wrapperClassName="relative w-full"
+                          labelClassName="block w-full"
+                          label={
+                            <img
+                              src={image}
+                              alt=""
+                              className={`aspect-square w-full rounded-lg border-2 object-cover ${
+                                selected ? 'border-primary ring-2 ring-primary' : 'border-base-300'
+                              }`}
+                            />
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                  {form.images.length < 2 && (
+                    <p className="text-xs text-base-content/50">
+                      Add a second image to enable the hover swap on product cards.
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </section>
 

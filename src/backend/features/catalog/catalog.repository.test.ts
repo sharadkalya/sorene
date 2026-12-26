@@ -45,7 +45,8 @@ describe('catalog.repository products', () => {
       description: '',
       price: 0,
       compareAtPrice: null,
-      images: [],
+      images: ['https://cdn.example.com/catalog/1.jpg', 'https://cdn.example.com/catalog/2.jpg'],
+      hoverImage: 'https://cdn.example.com/catalog/2.jpg',
       categories: [],
       collections: [],
       status: 'draft',
@@ -65,6 +66,7 @@ describe('catalog.repository products', () => {
 
     expect(product?.id).toBe(id);
     expect(product?.stockQuantity).toBe(6);
+    expect(product?.hoverImage).toBe('https://cdn.example.com/catalog/2.jpg');
     expect(product?.color).toEqual({ name: 'Sun bright', hex: '#ffffff' });
   });
 

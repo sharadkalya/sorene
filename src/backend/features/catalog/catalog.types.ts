@@ -38,6 +38,7 @@ export interface ProductRecord {
   price: number;
   compareAtPrice: number | null;
   images: string[];
+  hoverImage: string | null;
   categories: CategoryRecord[];
   collections: CollectionRecord[];
   status: ProductStatus;

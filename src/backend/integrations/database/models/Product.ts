@@ -15,6 +15,7 @@ export interface IProduct {
   price: number;
   compareAtPrice?: number | null;
   images: string[];
+  hoverImage?: string | null;
   categories: Types.ObjectId[];
   collections: Types.ObjectId[];
   status: ProductStatus;
@@ -68,6 +69,12 @@ const ProductSchema = new mongoose.Schema<IProduct>(
     images: {
       type: [String],
       default: [],
+    },
+    hoverImage: {
+      type: String,
+      trim: true,
+      default: null,
+      maxlength: [1000, 'Hover image URL is too long'],
     },
     categories: {
       type: [{ type: Schema.Types.ObjectId, ref: 'Category' }],

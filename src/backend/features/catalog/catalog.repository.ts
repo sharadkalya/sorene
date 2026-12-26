@@ -42,6 +42,7 @@ export interface ProductData {
   price: number;
   compareAtPrice?: number | null;
   images: string[];
+  hoverImage?: string | null;
   categories: string[];
   collections: string[];
   status: ProductStatus;
@@ -113,6 +114,7 @@ function toProductRecord(doc: PopulatedProduct): ProductRecord {
     price: doc.price,
     compareAtPrice: doc.compareAtPrice ?? null,
     images: doc.images ?? [],
+    hoverImage: doc.hoverImage ?? null,
     categories: (doc.categories ?? []).map(toCategoryRecord),
     collections: (doc.collections ?? []).map(toCollectionRecord),
     status: normalizeProductStatus(doc.status),

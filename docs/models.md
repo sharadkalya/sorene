@@ -101,6 +101,7 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | `price` | `Number` | default `0`, ≥0 |
 | `compareAtPrice` | `Number` | optional, default `null`, ≥0; used for "was" price display |
 | `images` | `[String]` | default `[]`, ≤12; public R2 URLs |
+| `hoverImage` | `String` | optional, default `null`, ≤1000; admin-selected hover image URL that must be one of `images`; on product cards, falls back to the second image when unset, and resolves to `null` when the product has fewer than two images |
 | `categories` | `[ObjectId ref Category]` | default `[]`; many-to-many |
 | `collections` | `[ObjectId ref Collection]` | default `[]`; many-to-many |
 | `status` | `String` | enum `draft` / `published` / `out_of_stock` / `coming_soon` / `archived`, default `draft`; `draft` and `archived` are hidden from shoppers, and only `published` is purchasable; legacy `active` is read as `published` |

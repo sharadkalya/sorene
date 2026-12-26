@@ -167,6 +167,17 @@ describe('catalog validation', () => {
     expect(productCreateSchema.safeParse({ name: 'Bag', status: 'unknown' }).success).toBe(false);
   });
 
+  it('accepts a hover image URL or null and rejects an empty value', () => {
+    const selected = productUpdateSchema.safeParse({
+      images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      hoverImage: 'https://example.com/2.jpg',
+    });
+    expect(selected.success).toBe(true);
+
+    expect(productUpdateSchema.safeParse({ hoverImage: null }).success).toBe(true);
+    expect(productUpdateSchema.safeParse({ hoverImage: '' }).success).toBe(false);
+  });
+
   it('rejects an invalid color hex or missing color name', () => {
     const badHex = productCreateSchema.safeParse({
       name: 'Bag',

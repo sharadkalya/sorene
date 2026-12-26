@@ -20,6 +20,7 @@ export interface StorefrontProduct {
   price: number;
   compareAtPrice: number | null;
   images: string[];
+  hoverImage?: string | null;
   status?: ProductStatus;
 }
 
@@ -27,10 +28,17 @@ interface ProductCardProps {
   product: StorefrontProduct;
 }
 
+function resolveHoverImage(images: string[], hoverImage?: string | null): string | null {
+  if (images.length < 2) return null;
+  if (hoverImage && images.includes(hoverImage)) return hoverImage;
+  return images[1] ?? null;
+}
+
 /** Responsive product card with quick add-to-cart. */
 export default function ProductCard({ product }: ProductCardProps) {
   const dispatch = useAppDispatch();
   const image = product.images[0] ?? '';
+  const hoverImage = resolveHoverImage(product.images, product.hoverImage);
   const { wishlisted, toggle, busy } = useWishlistToggle({
     slug: product.slug,
     name: product.name,
@@ -58,13 +66,23 @@ export default function ProductCard({ product }: ProductCardProps) {
   return (
     <div className="card bg-base-100 border border-base-300 overflow-hidden group">
       <div className="relative aspect-square overflow-hidden bg-base-200">
-        <Link href={`/shop/products/${product.slug}`} className="block w-full h-full">
+        <Link href={`/shop/products/${product.slug}`} className="relative block w-full h-full">
           {image ? (
-            <img
-              src={image}
-              alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
+            <>
+              <img
+                src={image}
+                alt={product.name}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              {hoverImage && (
+                <img
+                  src={hoverImage}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover opacity-0 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
+                />
+              )}
+            </>
           ) : (
             <div className="w-full h-full flex items-center justify-center text-base-content/30">No image</div>
           )}

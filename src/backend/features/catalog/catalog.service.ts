@@ -108,6 +108,14 @@ function requireProductSlugBase(name: string): string {
   return base;
 }
 
+function normalizeProductHoverImage(images: string[], hoverImage?: string | null): string | null {
+  if (!hoverImage) return null;
+  if (!images.includes(hoverImage)) {
+    throw new AppError('VALIDATION_ERROR', 'Hover image must be one of the product images.');
+  }
+  return hoverImage;
+}
+
 function normalizeProductColor(color: ProductColor): ProductColor {
   const value = color.hex.toLowerCase();
   if (value.length === 4) {
@@ -250,6 +258,7 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
 
   const data = parsed.data as ProductCreateInput;
   await assertValidReferences(data.categories, data.collections);
+  const hoverImage = normalizeProductHoverImage(data.images, data.hoverImage);
 
   const slug = await ensureUniqueProductSlug(requireProductSlugBase(data.name));
   return repo.createProduct({
@@ -259,6 +268,7 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
     price: data.price,
     compareAtPrice: data.compareAtPrice ?? null,
     images: data.images,
+    hoverImage,
     categories: data.categories,
     collections: data.collections,
     status: data.status,
@@ -293,6 +303,15 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
   if (data.price !== undefined) patch.price = data.price;
   if (data.compareAtPrice !== undefined) patch.compareAtPrice = data.compareAtPrice;
   if (data.images !== undefined) patch.images = data.images;
+  if (data.hoverImage !== undefined) {
+    patch.hoverImage = normalizeProductHoverImage(data.images ?? existing.images, data.hoverImage);
+  } else if (
+    data.images !== undefined &&
+    existing.hoverImage &&
+    !data.images.includes(existing.hoverImage)
+  ) {
+    patch.hoverImage = null;
+  }
   if (data.categories !== undefined) patch.categories = data.categories;
   if (data.collections !== undefined) patch.collections = data.collections;
   if (data.status !== undefined) patch.status = data.status;
