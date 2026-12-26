@@ -14,7 +14,7 @@ const VALID_STATUSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * GET /api/admin/orders — paginated orders, optionally filtered by `status`.
+ * GET /api/admin/orders - paginated orders, optionally filtered by `status`.
  * Query params: `status`, `page` (1-based), `limit` (1–100, default 20).
  */
 export async function GET(request: NextRequest) {

@@ -13,7 +13,7 @@ export interface StorageHealth {
   error?: string;
 }
 
-// 1x1 transparent PNG — a minimal valid image for the upload/delete round-trip.
+// 1x1 transparent PNG - a minimal valid image for the upload/delete round-trip.
 const TEST_IMAGE = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z6v0AAAAASUVORK5CYII=',
   'base64',
@@ -75,7 +75,7 @@ export async function uploadImage(opts: {
 
 /**
  * Verify R2 is usable by uploading a tiny object and deleting it again.
- * Never throws for expected failures — it reports them in the result so the
+ * Never throws for expected failures - it reports them in the result so the
  * status endpoint can return a meaningful body instead of a generic 500.
  */
 export async function checkStorageHealth(): Promise<StorageHealth> {

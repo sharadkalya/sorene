@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Button from '@/frontend/components/Button';
 import { useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
-import { selectCartItems, selectCartSubtotal } from '@/frontend/store/slices/cart.slice';
+import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import PaymentPanel from './PaymentPanel';
 import type { Address } from './types';
@@ -31,7 +31,7 @@ export default function OrderScreen({ deliveryAddress, deliveryAddressId }: Orde
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
         <h1 className="text-3xl font-semibold mb-4">Order placed</h1>
         <p className="text-base-content/60 mb-2">
-          Order {placedOrder.number} — {formatPrice(placedOrder.total)}
+          Order {placedOrder.number} - {formatPrice(placedOrder.total)}
         </p>
         <p className="text-base-content/60 mb-6">
           Payment successful. We&apos;ll contact you to confirm delivery.

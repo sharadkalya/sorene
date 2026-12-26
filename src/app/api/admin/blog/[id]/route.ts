@@ -5,7 +5,7 @@ import { deleteBlogPost, updateBlogPost } from '@/backend/features/blog/blog.ser
 
 export const dynamic = 'force-dynamic';
 
-/** PATCH /api/admin/blog/[id] — update a blog post. */
+/** PATCH /api/admin/blog/[id] - update a blog post. */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdminApi();
   if (denied) return denied;
@@ -20,7 +20,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-/** DELETE /api/admin/blog/[id] — delete a blog post. */
+/** DELETE /api/admin/blog/[id] - delete a blog post. */
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdminApi();
   if (denied) return denied;

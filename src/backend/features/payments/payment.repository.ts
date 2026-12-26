@@ -64,7 +64,7 @@ export async function getPaymentByProviderOrderId(
 
 /**
  * Mark a created payment as paid and link it to the internal order. The
- * `status: 'created'` guard makes this idempotent — a concurrent duplicate
+ * `status: 'created'` guard makes this idempotent - a concurrent duplicate
  * verification returns null instead of double-writing.
  */
 export async function markPaymentPaid(

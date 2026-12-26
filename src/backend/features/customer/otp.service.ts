@@ -72,7 +72,7 @@ export async function requestOtp(input: unknown): Promise<RequestOtpResult> {
       copyCode: code,
     });
   } catch (error) {
-    // Sending failed, so the stored code is useless — clear it and let a retry
+    // Sending failed, so the stored code is useless - clear it and let a retry
     // start clean instead of being blocked by the cooldown.
     await deleteOtpChallenge(phone);
     throw error;

@@ -9,28 +9,28 @@
     --color-base-200: #F8F8F6;    /* near-white */
     --color-base-300: #F2F1EE;    /* soft white */
     --color-base-content: #3B2A22;   /* espresso brown */
-    
+
     --color-primary: oklch(40% 0.12 25);        /* #6b3518 brown */
     --color-primary-content: oklch(96.5% 0.015 80); /* cream text on primary */
-    
+
     --color-secondary: oklch(65% 0.12 75);      /* #b89020 gold */
     --color-secondary-content: oklch(15% 0.02 50); /* ink text on secondary */
-    
+
     --color-accent: oklch(70% 0.1 78);          /* #c8a030 light gold */
     --color-accent-content: oklch(15% 0.02 50);
-    
+
     --color-neutral: oklch(20% 0.03 50);        /* #2e2318 dark brown */
     --color-neutral-content: oklch(96.5% 0.015 80);
-    
+
     --color-info: oklch(60% 0.02 55);           /* #9a8e82 muted brown */
     --color-info-content: oklch(96.5% 0.015 80);
-    
+
     --color-success: oklch(40% 0.12 25);        /* #6b3518 brown */
     --color-success-content: oklch(96.5% 0.015 80);
-    
+
     --color-warning: oklch(65% 0.12 75);        /* #b89020 gold */
     --color-warning-content: oklch(15% 0.02 50);
-    
+
     --color-error: oklch(45% 0.1 30);           /* #8a4a22 dark brown */
     --color-error-content: oklch(96.5% 0.015 80);
 
@@ -46,7 +46,7 @@
   }
 }
 
-/* Hide the native clear button on search inputs — we render our own. */
+/* Hide the native clear button on search inputs - we render our own. */
 input[type='search']::-webkit-search-cancel-button,
 input[type='search']::-webkit-search-decoration {
   -webkit-appearance: none;

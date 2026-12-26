@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — SORvÈNE',
+  title: 'Privacy Policy - SORvÈNE',
   description: 'How SORvÈNE collects, uses, and protects your personal information.',
 };
 
@@ -27,19 +27,19 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold text-base-content mb-3">2. Information we collect</h2>
           <ul className="list-disc pl-6 space-y-2">
             <li>
-              <strong>Contact details</strong> — your phone number (used to verify your identity with a
+              <strong>Contact details</strong> - your phone number (used to verify your identity with a
               one-time code and to deliver your order), your name, and the shipping address you provide
               at checkout.
             </li>
             <li>
-              <strong>Email address</strong> — only if you choose to receive updates from us.
+              <strong>Email address</strong> - only if you choose to receive updates from us.
             </li>
             <li>
-              <strong>Order information</strong> — the items in your cart and the delivery address you
+              <strong>Order information</strong> - the items in your cart and the delivery address you
               select.
             </li>
             <li>
-              <strong>Technical information</strong> — your IP address (used for security and abuse
+              <strong>Technical information</strong> - your IP address (used for security and abuse
               prevention), browser and device details, and cookie/session data.
             </li>
           </ul>
@@ -60,14 +60,14 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold text-base-content mb-3">4. Legal basis for processing</h2>
           <ul className="list-disc pl-6 space-y-2">
             <li>
-              <strong>Performance of a contract</strong> — processing needed to fulfil and deliver your
+              <strong>Performance of a contract</strong> - processing needed to fulfil and deliver your
               order.
             </li>
             <li>
-              <strong>Consent</strong> — sending marketing communications, where you have opted in.
+              <strong>Consent</strong> - sending marketing communications, where you have opted in.
             </li>
             <li>
-              <strong>Legitimate interests</strong> — securing the Site, preventing fraud, and improving
+              <strong>Legitimate interests</strong> - securing the Site, preventing fraud, and improving
               our service, balanced against your rights.
             </li>
           </ul>
@@ -78,17 +78,17 @@ export default function PrivacyPage() {
           <p className="mb-3">We do not sell your personal information. We share it only as follows:</p>
           <ul className="list-disc pl-6 space-y-2">
             <li>
-              <strong>WhatsApp (Meta)</strong> — your phone number is passed to WhatsApp to deliver the
+              <strong>WhatsApp (Meta)</strong> - your phone number is passed to WhatsApp to deliver the
               one-time verification code. Meta&rsquo;s handling of that data is governed by its own
               privacy policy.
             </li>
             <li>
-              <strong>Service providers</strong> — we use third parties to operate the Site, including
+              <strong>Service providers</strong> - we use third parties to operate the Site, including
               email delivery (Resend), database hosting (MongoDB Atlas), and media storage (Cloudflare
               R2). A payment processor (Razorpay) will process payments when checkout launches.
             </li>
             <li>
-              <strong>Legal requirements</strong> — where disclosure is required by law or to protect our
+              <strong>Legal requirements</strong> - where disclosure is required by law or to protect our
               rights and the security of our users.
             </li>
           </ul>

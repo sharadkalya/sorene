@@ -38,4 +38,4 @@ canonicalUrl: ""
 | `canonicalUrl` | no | Absolute URL override; defaults to `/blog/<slug>` |
 
 The Markdown body below the `---` is rendered with `react-markdown` + GFM.
-Do not add a top-level `# H1` to the body — the page renders `title` as the H1.
+Do not add a top-level `# H1` to the body - the page renders `title` as the H1.

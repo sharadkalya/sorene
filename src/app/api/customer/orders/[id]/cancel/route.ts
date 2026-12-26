@@ -6,7 +6,7 @@ import { requestOrderCancellation } from '@/backend/features/orders/orders.servi
 export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/customer/orders/[id]/cancel — request cancellation for one of the
+ * POST /api/customer/orders/[id]/cancel - request cancellation for one of the
  * authenticated customer's orders. Marks it `cancellation_requested`; an admin
  * confirms the cancellation separately.
  */

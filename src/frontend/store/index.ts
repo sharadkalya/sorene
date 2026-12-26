@@ -1,6 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import cartReducer from './slices/cart.slice';
-import wishlistReducer from './slices/wishlist.slice';
+import { rootReducer } from './root-reducer';
 
 /**
  * Redux Toolkit store factory.
@@ -11,13 +10,10 @@ import wishlistReducer from './slices/wishlist.slice';
  */
 export function makeStore() {
   return configureStore({
-    reducer: {
-      cart: cartReducer,
-      wishlist: wishlistReducer,
-    },
+    reducer: rootReducer,
   });
 }
 
 export type AppStore = ReturnType<typeof makeStore>;
-export type RootState = ReturnType<AppStore['getState']>;
 export type AppDispatch = AppStore['dispatch'];
+export type { RootState } from './root-reducer';

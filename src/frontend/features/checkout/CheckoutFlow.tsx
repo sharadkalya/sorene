@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import Button from '@/frontend/components/Button';
 import { useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
-import { selectCartItems, selectCartSubtotal } from '@/frontend/store/slices/cart.slice';
+import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import AddressStep from './AddressStep';
 import AuthStep from './AuthStep';

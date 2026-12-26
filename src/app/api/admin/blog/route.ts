@@ -5,7 +5,7 @@ import { createBlogPost, getAdminPosts } from '@/backend/features/blog/blog.serv
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/admin/blog — admin list (includes drafts). */
+/** GET /api/admin/blog - admin list (includes drafts). */
 export async function GET() {
   const denied = await requireAdminApi();
   if (denied) return denied;
@@ -18,7 +18,7 @@ export async function GET() {
   }
 }
 
-/** POST /api/admin/blog — create a blog post. */
+/** POST /api/admin/blog - create a blog post. */
 export async function POST(request: NextRequest) {
   const denied = await requireAdminApi();
   if (denied) return denied;

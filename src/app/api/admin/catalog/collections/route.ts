@@ -8,7 +8,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/admin/catalog/collections — admin list (includes hidden). */
+/** GET /api/admin/catalog/collections - admin list (includes hidden). */
 export async function GET() {
   const denied = await requireAdminApi();
   if (denied) return denied;
@@ -21,7 +21,7 @@ export async function GET() {
   }
 }
 
-/** POST /api/admin/catalog/collections — create a collection. */
+/** POST /api/admin/catalog/collections - create a collection. */
 export async function POST(request: NextRequest) {
   const denied = await requireAdminApi();
   if (denied) return denied;

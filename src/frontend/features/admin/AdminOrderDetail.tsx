@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import Badge from '@/frontend/components/Badge';
 import Button from '@/frontend/components/Button';
+import Textarea from '@/frontend/components/Textarea';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import type { AdminOrderRecord } from '@/backend/features/orders/orders.types';
 import {
@@ -230,8 +231,7 @@ export default function AdminOrderDetail({ order }: { order: AdminOrderRecord })
 
                 {returnStatus === 'return_requested' && (
                   <div className="flex flex-col gap-2">
-                    <textarea
-                      className="textarea w-full"
+                    <Textarea
                       placeholder="Optional note to the customer"
                       value={returnNote}
                       onChange={(event) => setReturnNote(event.target.value)}

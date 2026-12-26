@@ -3,7 +3,8 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/frontend/store/hooks';
-import { selectWishlistItems, toggleItem } from '@/frontend/store/slices/wishlist.slice';
+import { toggleItem } from '@/frontend/store/actions/wishlist.actions';
+import { selectWishlistItems } from '@/frontend/store/selectors/wishlist.selectors';
 import { addWishlistItem, removeWishlistItem } from './api';
 import { useStorefrontAuth } from './StorefrontAuthContext';
 import type { WishlistProductSummary } from './types';

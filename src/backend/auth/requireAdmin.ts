@@ -8,7 +8,7 @@ import { hasAdminSession } from './session';
  * Authorization guards for admin-only operations.
  *
  * Route handlers call `requireAdminApi`; Server Components/layouts call
- * `requireAdminPage`. Authorization is always enforced server-side — the
+ * `requireAdminPage`. Authorization is always enforced server-side - the
  * client can never grant itself access.
  */
 

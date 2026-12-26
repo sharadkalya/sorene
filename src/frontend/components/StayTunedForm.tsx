@@ -2,6 +2,7 @@
 
 import { useState, FormEvent } from 'react';
 import styles from './BrandPage.module.css';
+import TextInput from './TextInput';
 
 interface StayTunedFormProps {
   onSuccess?: () => void;
@@ -121,7 +122,7 @@ export default function StayTunedForm({ onSuccess }: StayTunedFormProps) {
       >
         <div className={styles.stFormGroup}>
           <label htmlFor="int-name" className="text-base-content/70">Your Name</label>
-          <input
+          <TextInput
             type="text"
             id="int-name"
             name="name"
@@ -133,7 +134,7 @@ export default function StayTunedForm({ onSuccess }: StayTunedFormProps) {
         </div>
         <div className={styles.stFormGroup}>
           <label htmlFor="int-email" className="text-base-content/70">Email</label>
-          <input
+          <TextInput
             type="email"
             id="int-email"
             name="email"

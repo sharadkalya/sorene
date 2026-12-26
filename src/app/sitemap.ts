@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
   } catch {
-    // A missing/unreachable database shouldn't take down the sitemap — serve
+    // A missing/unreachable database shouldn't take down the sitemap - serve
     // the static routes only until the connection recovers.
   }
 

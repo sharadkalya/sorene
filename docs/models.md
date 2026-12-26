@@ -3,7 +3,7 @@
 Mongoose models live in `src/backend/integrations/database/models/`. Repositories are the
 only code that imports them directly (see `docs/architecture.md`). Every repository function
 must call `getMongoConnection()` (`src/backend/integrations/database/connection.ts`) before
-touching a model — models do not connect themselves.
+touching a model - models do not connect themselves.
 
 ## Subscriber
 
@@ -70,7 +70,7 @@ File: `src/backend/integrations/database/models/Collection.ts`
 Collection: `collections`
 Repository: `src/backend/features/catalog/catalog.repository.ts`
 
-Drop/collection taxonomy — same shape and behavior as `Category`.
+Drop/collection taxonomy - same shape and behavior as `Category`.
 
 | Field | Type | Constraints |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | `featured` | `Boolean` | default `false`; featured-first default sort |
 | `materialInfo` | `String` | optional, default `''`, ≤500; shown on the product detail page |
 | `manufacturingInfo` | `String` | optional, default `''`, ≤500; shown on the product detail page |
-| `stockQuantity` | `Number` | default `0`, ≥0 integer; internal-only — never returned by storefront APIs |
+| `stockQuantity` | `Number` | default `0`, ≥0 integer; internal-only - never returned by storefront APIs |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 
 Indexes: `{ slug: 1 }` (unique), `{ status: 1, featured: -1, createdAt: -1 }`.
@@ -173,7 +173,7 @@ viewing happens via `GET /api/admin/orders`.
 | `total` | `Number` | equals `subtotal` (no shipping implemented yet) |
 | `status` | `String` | enum `pending` / `processing` / `ready_to_dispatch` / `dispatched` / `out_for_delivery` / `delivered` / `cancellation_requested` / `cancelled` / `refunded`, default `pending` |
 | `payment` | `OrderPayment` subdocument | payment confirmation (see below), optional until paid |
-| `deliveredAt` | `Date` | optional; set when the order is marked `delivered` — starts the return window |
+| `deliveredAt` | `Date` | optional; set when the order is marked `delivered` - starts the return window |
 | `return` | `Return` subdocument | return request (see below), optional until a return is requested |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 
@@ -231,7 +231,7 @@ stored only as an HMAC hash (keyed by `CUSTOMER_SESSION_SECRET`), never in plain
 | `lastSentAt` | `Date` | required; drives the 30s resend cooldown |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 
-Indexes: `{ phone: 1 }` (unique — one active code per number), `{ expiresAt: 1 }` TTL.
+Indexes: `{ phone: 1 }` (unique - one active code per number), `{ expiresAt: 1 }` TTL.
 
 ## Payment
 
@@ -259,7 +259,7 @@ checkout (address + items). The internal order is created only after the payment
 Indexes: `{ providerOrderId: 1 }` (also enforces uniqueness), `{ orderId: 1 }`, `{ customerId: 1 }`.
 
 `markPaymentPaid` guards its update with `status: 'created'` so a concurrent duplicate
-verification returns null instead of double-writing — callers treat null as "already paid".
+verification returns null instead of double-writing - callers treat null as "already paid".
 `markPaymentFailed` likewise only downgrades `created` payments (failed signature verification).
 
 ## BlogPost

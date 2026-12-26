@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/frontend/components/Button';
+import FileInput from '@/frontend/components/FileInput';
 import TextInput from '@/frontend/components/TextInput';
 import type { AccountCustomer } from './account.types';
 
@@ -97,7 +98,7 @@ export default function ProfileSection({ customer }: ProfileSectionProps) {
           )}
           <label className="btn btn-outline btn-sm cursor-pointer">
             {uploading ? <span className="loading loading-spinner loading-sm" /> : 'Upload photo'}
-            <input type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+            <FileInput accept="image/*" onChange={handleAvatarChange} />
           </label>
         </div>
 

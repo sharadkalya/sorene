@@ -6,7 +6,7 @@ import { requestReturn } from '@/backend/features/orders/orders.service';
 export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/customer/orders/[id]/return — request a return for one of the
+ * POST /api/customer/orders/[id]/return - request a return for one of the
  * authenticated customer's delivered orders (within the return window). An
  * admin approves or rejects it separately.
  */

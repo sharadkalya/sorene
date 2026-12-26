@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { makeStore } from './store';
+import { makeStore } from './index';
 import {
   addItem,
   clearCart,
   removeItem,
-  selectCartCount,
-  selectCartSubtotal,
   setQuantity,
-} from './slices/cart.slice';
+} from './actions/cart.actions';
+import { selectCartCount, selectCartSubtotal } from './selectors/cart.selectors';
 
 describe('cart slice', () => {
   it('adds new items and increments existing ones', () => {

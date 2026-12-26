@@ -37,7 +37,7 @@ export type AddressInput = z.infer<typeof addressInputSchema>;
 /**
  * Profile edits for the signed-in customer. An empty email clears the saved
  * value (the literal is transformed to `undefined`); omitting the key leaves
- * the existing email untouched — the service distinguishes those two cases by
+ * the existing email untouched - the service distinguishes those two cases by
  * checking whether the key was present in the raw input.
  */
 export const profileUpdateSchema = z.object({

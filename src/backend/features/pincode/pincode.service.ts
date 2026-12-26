@@ -10,8 +10,8 @@ import { formatIssues, pincodeInputSchema } from './pincode.validation';
  * package is a tiny CommonJS module (`main: index.js`) whose default export is
  * `{ lookup }`; `lookup(pincode)` returns an array of matching post-office
  * records (`officeName`, `pincode`, `taluk`, `districtName`, `stateName`). It
- * has no dedicated `city` field, so — per the checkout auto-fill requirements
- * — we use `districtName` for both `district` and `city`. The dataset is an
+ * has no dedicated `city` field, so - per the checkout auto-fill requirements
+ * - we use `districtName` for both `district` and `city`. The dataset is an
  * eagerly-loaded ~18 MB `pincodes.json`, which is acceptable for a server
  * route handler (parsed once and cached in memory). Verified under Node 24 and
  * Next 16 (Turbopack): `import pincodeDirectory from 'india-pincode-lookup'`

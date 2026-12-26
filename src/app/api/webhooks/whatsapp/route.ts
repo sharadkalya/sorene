@@ -7,7 +7,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/webhooks/whatsapp — Meta subscription verification handshake. */
+/** GET /api/webhooks/whatsapp - Meta subscription verification handshake. */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   try {
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-/** POST /api/webhooks/whatsapp — signed delivery/status notifications from Meta. */
+/** POST /api/webhooks/whatsapp - signed delivery/status notifications from Meta. */
 export async function POST(request: NextRequest) {
   try {
     const rawBody = Buffer.from(await request.arrayBuffer());

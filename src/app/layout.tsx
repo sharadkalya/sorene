@@ -23,7 +23,7 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
-  title: "SORvÈNE — Quiet Luxury Handbags",
+  title: "SORvÈNE - Quiet Luxury Handbags",
   description: "Structured bags made with uncompromising intention. Premium leather, hand-finished, priced fairly.",
 };
 
@@ -33,7 +33,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const theme = await getTheme();
-  
+
   return (
     <html
       lang="en"

@@ -5,7 +5,7 @@ import type { PaymentProvider } from './types';
 
 /**
  * Registry of available payment providers keyed by their id. Adding a new
- * provider (e.g. Stripe) only requires an implementation here — the payments
+ * provider (e.g. Stripe) only requires an implementation here - the payments
  * feature and route handlers stay untouched.
  */
 const PROVIDERS: Record<string, PaymentProvider> = {

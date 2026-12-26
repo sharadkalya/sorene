@@ -62,7 +62,7 @@ Rules enforced by this direction:
 3. `requireAdminApi()` / `requireAdminPage()` verify the cookie signature + expiry server-side.
 4. Pages under `src/app/admin/(protected)/` are guarded by the route-group layout; the login page is outside it.
 
-Client-side checks are UX only — they can never grant access.
+Client-side checks are UX only - they can never grant access.
 
 ## Database connection lifecycle
 
@@ -76,7 +76,7 @@ Client-side checks are UX only — they can never grant access.
 
 - Each provider (email, R2 storage; payments later) is a module in `backend/integrations/`.
 - Provider clients are initialized lazily; config comes from `common/env.ts`; errors are normalized.
-- Business code calls small typed functions (`sendStayTunedEmail`, `checkStorageHealth`) — never the SDK directly.
+- Business code calls small typed functions (`sendStayTunedEmail`, `checkStorageHealth`) - never the SDK directly.
 - R2 is accessed through the S3-compatible API; see `integrations/storage/`.
 - WhatsApp (Meta Cloud API) lives in `integrations/whatsapp/` + `features/whatsapp/`; see `docs/whatsapp.md`.
 
@@ -84,7 +84,7 @@ Client-side checks are UX only — they can never grant access.
 
 - Server components + backend services are the source of truth for server data.
 - React state for local UI; URL params for navigation.
-- Redux Toolkit is the standard for shared client state (cart/checkout). Boilerplate lives in `src/frontend/store/` (store factory, typed hooks, `StoreProvider`, example slice); use it when a feature needs shared state.
+- Redux Toolkit is the standard for shared client state (cart/guest wishlist). `src/frontend/store/` is organized as `index.ts` (store factory), `root-reducer.ts`, `hooks.ts`, `StoreProvider.tsx`, plus `actions/`, `reducers/`, `slices/`, `selectors/`, `services/` and `types/`. See `agents/state.md`.
 
 ## Environment configuration
 

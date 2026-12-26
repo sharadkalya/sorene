@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Button from '@/frontend/components/Button';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import { useAppDispatch } from '@/frontend/store/hooks';
-import { clearCart } from '@/frontend/store/slices/cart.slice';
+import { clearCart } from '@/frontend/store/actions/cart.actions';
 import { createPaymentOrder, verifyPayment } from './api';
 import { loadRazorpayScript, openRazorpayCheckout, type RazorpaySuccessResponse } from './razorpay';
 

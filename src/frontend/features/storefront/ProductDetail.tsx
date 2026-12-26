@@ -10,7 +10,7 @@ import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
 import { useAppDispatch } from '@/frontend/store/hooks';
-import { addItem } from '@/frontend/store/slices/cart.slice';
+import { addItem } from '@/frontend/store/actions/cart.actions';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
 import { useWishlistToggle } from '@/frontend/features/wishlist/useWishlistToggle';

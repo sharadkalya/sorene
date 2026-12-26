@@ -14,7 +14,7 @@ const returnUpdateSchema = z.object({
 });
 
 /**
- * PATCH /api/admin/orders/[id]/return — admin return handling. `return_approved`
+ * PATCH /api/admin/orders/[id]/return - admin return handling. `return_approved`
  * / `return_rejected` record the decision (with an optional customer-visible
  * note); the other statuses progress the return (pickup → returned → refunded).
  */

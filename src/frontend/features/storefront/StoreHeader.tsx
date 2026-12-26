@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
-import { selectCartCount } from '@/frontend/store/slices/cart.slice';
-import { selectWishlistCount } from '@/frontend/store/slices/wishlist.slice';
+import { selectCartCount } from '@/frontend/store/selectors/cart.selectors';
+import { selectWishlistCount } from '@/frontend/store/selectors/wishlist.selectors';
 import CatalogSearch from './CatalogSearch';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';

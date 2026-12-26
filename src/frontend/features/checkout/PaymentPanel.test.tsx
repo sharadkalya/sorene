@@ -21,7 +21,7 @@ vi.mock('@/frontend/store/hooks', () => ({
   useAppDispatch: () => vi.fn(),
 }));
 
-vi.mock('@/frontend/store/slices/cart.slice', () => ({
+vi.mock('@/frontend/store/actions/cart.actions', () => ({
   clearCart: vi.fn(),
 }));
 

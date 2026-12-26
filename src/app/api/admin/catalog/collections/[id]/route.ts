@@ -5,7 +5,7 @@ import { deleteCollection, updateCollection } from '@/backend/features/catalog/c
 
 export const dynamic = 'force-dynamic';
 
-/** PATCH /api/admin/catalog/collections/[id] — update a collection. */
+/** PATCH /api/admin/catalog/collections/[id] - update a collection. */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdminApi();
   if (denied) return denied;
@@ -20,7 +20,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-/** DELETE /api/admin/catalog/collections/[id] — delete a collection. */
+/** DELETE /api/admin/catalog/collections/[id] - delete a collection. */
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdminApi();
   if (denied) return denied;

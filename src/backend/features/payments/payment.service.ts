@@ -15,7 +15,7 @@ function buildReceipt(): string {
 
 /**
  * Create a payment order for the checkout input (address + items). The amount
- * is resolved server-side from the catalog; no internal order is created yet —
+ * is resolved server-side from the catalog; no internal order is created yet -
  * that happens only after the payment is verified.
  */
 export async function createPaymentOrder(
@@ -113,7 +113,7 @@ export async function verifyPayment(
     paidAt: new Date().toISOString(),
   });
 
-  // Null means a concurrent request already claimed it — still a success.
+  // Null means a concurrent request already claimed it - still a success.
   await paymentRepo.markPaymentPaid(
     parsed.data.providerOrderId,
     parsed.data.providerPaymentId,

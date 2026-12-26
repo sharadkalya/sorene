@@ -1,5 +1,5 @@
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import type { AppDispatch, AppStore, RootState } from './store';
+import type { AppDispatch, AppStore, RootState } from './index';
 
 /**
  * Typed Redux hooks. Use these instead of the raw `react-redux` hooks so

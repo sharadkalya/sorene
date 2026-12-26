@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react';
 import styles from './BrandPage.module.css';
 import StayTunedForm from './StayTunedForm';
+import TextInput from './TextInput';
+import Textarea from './Textarea';
 
 interface BrandPageProps {
   videoSrc?: string;
@@ -101,11 +103,11 @@ export default function BrandPage({ videoSrc = '/assets/videos/SV_2.mp4' }: Bran
             </p>
 
             <p className={`${styles.reveal} ${styles.d1} text-base-content/70`}>
-              Made from premium-grade faux leather with careful hand finishing. Interiors are designed for longevity. We make very few pieces, and they&apos;re priced at what they should cost — not what marketing inflates them to.
+              Made from premium-grade faux leather with careful hand finishing. Interiors are designed for longevity. We make very few pieces, and they&apos;re priced at what they should cost - not what marketing inflates them to.
             </p>
 
             <p className={`${styles.reveal} ${styles.d2} text-base-content/70`}>
-              These aren’t collections. They’re <span className="text-primary font-normal">drops</span>— released in limited numbers, made to stand apart.
+              These aren’t collections. They’re <span className="text-primary font-normal">drops</span> - released in limited numbers, made to stand apart.
             </p>
           </div>
 
@@ -148,13 +150,13 @@ export default function BrandPage({ videoSrc = '/assets/videos/SV_2.mp4' }: Bran
           <div className={`${styles.valueCard} ${styles.reveal} ${styles.d2} border-primary/15 hover:border-primary/40`}>
             <div className={`${styles.vcCardTitle} text-base-content`}>Deliberate Craft</div>
             <div className={`${styles.vcText} text-base-content/70`}>
-              Every detail is intentional — from premium faux leather to antique finish hardware and refined hand finishing.
+              Every detail is intentional - from premium faux leather to antique finish hardware and refined hand finishing.
             </div>
           </div>
           <div className={`${styles.valueCard} ${styles.reveal} ${styles.d3} border-primary/15 hover:border-primary/40`}>
             <div className={`${styles.vcCardTitle} text-base-content`}>Fair Pricing</div>
             <div className={`${styles.vcText} text-base-content/70`}>
-              DTC eliminates middlemen. You pay what the bag is worth — what materials and labor cost. No luxury markup. No artificial inflation.
+              DTC eliminates middlemen. You pay what the bag is worth - what materials and labor cost. No luxury markup. No artificial inflation.
             </div>
           </div>
         </div>
@@ -212,15 +214,15 @@ export default function BrandPage({ videoSrc = '/assets/videos/SV_2.mp4' }: Bran
           <form className={styles.contactForm} id="contactForm" onSubmit={handleContactSubmit}>
             <div className={styles.formGroup}>
               <label htmlFor="name" className="text-base-content/70">Your Name</label>
-              <input type="text" id="name" name="name" required className="border-primary/20 text-base-content focus:border-primary" />
+              <TextInput type="text" id="name" name="name" required className="border-primary/20 text-base-content focus:border-primary" />
             </div>
             <div className={styles.formGroup}>
               <label htmlFor="email" className="text-base-content/70">Email</label>
-              <input type="email" id="email" name="email" required className="border-primary/20 text-base-content focus:border-primary" />
+              <TextInput type="email" id="email" name="email" required className="border-primary/20 text-base-content focus:border-primary" />
             </div>
             <div className={styles.formGroup}>
               <label htmlFor="message" className="text-base-content/70">Message</label>
-              <textarea id="message" name="message" required className="border-primary/20 text-base-content focus:border-primary"></textarea>
+              <Textarea id="message" name="message" required className="border-primary/20 text-base-content focus:border-primary" />
             </div>
             <button type="submit" className={`${styles.btn} ${styles.btnDark} ${styles.submitBtn} bg-base-content text-base-100 border-base-content hover:bg-primary hover:border-primary`}>
               Send Message

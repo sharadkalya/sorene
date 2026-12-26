@@ -24,10 +24,10 @@ yarn test:coverage   # coverage report (text + html in /coverage)
 
 Priority order:
 
-1. **Validation schemas** — valid, missing, malformed, boundary, and unexpected-null inputs.
-2. **Services** — happy path plus conflicts, missing resources, and integration failures.
-3. **Authorization** — wrong/no credentials, tampered/expired tokens, and that guards deny.
-4. **Error handling** — typed errors map to the right codes/statuses.
+1. **Validation schemas** - valid, missing, malformed, boundary, and unexpected-null inputs.
+2. **Services** - happy path plus conflicts, missing resources, and integration failures.
+3. **Authorization** - wrong/no credentials, tampered/expired tokens, and that guards deny.
+4. **Error handling** - typed errors map to the right codes/statuses.
 5. **Repositories** where behavior is non-trivial (mocking the model).
 6. **Components/hooks** for meaningful interaction or logic.
 

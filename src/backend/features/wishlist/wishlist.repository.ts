@@ -7,7 +7,7 @@ import type { WishlistProduct } from './wishlist.types';
  * Persistence for wishlists.
  *
  * Wishlist storage lives on the Customer document (a plain array of product
- * slugs), so this repository owns the Customer model for that array — just
+ * slugs), so this repository owns the Customer model for that array - just
  * like the catalog repository owns Product. It also reads Product (read-only)
  * to hydrate slugs into displayable summaries; that cross-feature read is the
  * reason both models are imported here rather than re-implementing product

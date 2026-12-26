@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAppStore } from '@/frontend/store/hooks';
-import { persistWishlist } from '@/frontend/store/slices/wishlist.slice';
+import { persistWishlist } from '@/frontend/store/services/wishlist.service';
 
 /**
  * Persists the guest wishlist slice to localStorage on every change. Rendered

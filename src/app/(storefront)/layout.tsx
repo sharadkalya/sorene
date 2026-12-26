@@ -17,7 +17,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
       wishlistCount = await getWishlistCount(session.customerId);
     } catch {
       // A stale session pointing at a deleted customer shouldn't take down
-      // the storefront chrome — fall back to an empty count.
+      // the storefront chrome - fall back to an empty count.
       wishlistCount = 0;
     }
   }

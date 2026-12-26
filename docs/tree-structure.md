@@ -4,11 +4,18 @@ This tree reflects what is actually implemented. Generated/build folders (`.next
 
 ```
 sorene/
-├── AGENTS.md                     # Root engineering contract for AI agents
+├── AGENTS.md                     # Thin pointer to agents/ rules for AI agents
 ├── CLAUDE.md                     # Points to AGENTS.md
 ├── DEPLOYMENT.md                 # Deployment + environment variable guide
 ├── MONGODB_SETUP.md              # MongoDB setup notes
 ├── README.md
+├── agents/
+│   ├── README.md                 # Index, precedence, cross-cutting rules
+│   ├── ui.md                     # UI, styling, forms, client state
+│   ├── state.md                  # Redux Toolkit store structure + persistence
+│   ├── api.md                    # Client HTTP modules, fetch, response envelopes
+│   ├── backend.md                # Services, repositories, auth, integrations, security, testing
+│   └── shared-ui-components.md   # Shared component inventory + standards
 ├── docs/
 │   ├── architecture.md           # Layering, dependency direction, lifecycle
 │   ├── tree-structure.md         # This file
@@ -81,11 +88,11 @@ sorene/
     │   ├── env.ts                # Typed env access, fail-fast
     │   └── themes.ts             # Single source of truth for themes
     ├── frontend/
-    │   ├── components/           # BrandPage, StayTunedForm, ThemeProvider
+    │   ├── components/           # Shared UI primitives + BrandPage, StayTunedForm, ThemeProvider
     │   ├── features/
     │   │   ├── admin/            # AdminShell, AdminDashboard, SubscribersTable, catalog/*
     │   │   └── storefront/       # StoreHeader, ProductCard, ProductListing, ProductDetail, CartView, TaxonomyGrid
-    │   └── store/                # Redux Toolkit (store, hooks, provider, cart slice)
+    │   └── store/                # Redux Toolkit (index, root-reducer, hooks, provider, actions, reducers, slices, selectors, services, types)
     └── types/
         └── daisyui.d.ts          # Ambient type for daisyui (ships no types)
 ```
@@ -93,4 +100,5 @@ sorene/
 ## Notes
 
 - Tests live next to their modules (`*.test.ts` / `*.test.tsx`).
+- Agent rules live in `agents/`; scoped `src/*/AGENTS.md` files extend them for their directory.
 - `src/app/components/`, `src/lib/`, `src/models/`, the `users` CRUD API, and the `test-mongoconnection` page were removed as part of the architectural cleanup (see the migration history / commit).

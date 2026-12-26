@@ -143,7 +143,7 @@ export function getRazorpayKeyId(): string {
   return readRequired('RAZORPAY_KEY_ID');
 }
 
-/** Razorpay API key secret. Server-only — never prefix with NEXT_PUBLIC_. */
+/** Razorpay API key secret. Server-only - never prefix with NEXT_PUBLIC_. */
 export function getRazorpayKeySecret(): string {
   return readRequired('RAZORPAY_KEY_SECRET');
 }

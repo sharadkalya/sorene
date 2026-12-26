@@ -4,13 +4,8 @@ import Link from 'next/link';
 import { useAppDispatch, useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
 import Button from '@/frontend/components/Button';
-import {
-  clearCart,
-  removeItem,
-  selectCartItems,
-  selectCartSubtotal,
-  setQuantity,
-} from '@/frontend/store/slices/cart.slice';
+import { clearCart, removeItem, setQuantity } from '@/frontend/store/actions/cart.actions';
+import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
 import { formatPrice } from './format';
 
 /** Full cart page with line items and a checkout placeholder. */

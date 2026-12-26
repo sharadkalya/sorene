@@ -7,7 +7,7 @@ import { verifyPayment } from '@/backend/features/payments/payment.service';
 export const dynamic = 'force-dynamic';
 
 /**
- * POST /api/payments/verify — verify the provider payment signature reported
+ * POST /api/payments/verify - verify the provider payment signature reported
  * by the checkout. Thin HTTP adapter; signature checks live in the payments
  * feature module and the provider integration.
  */

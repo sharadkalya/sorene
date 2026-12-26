@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
 import Select from '@/frontend/components/Select';
+import Textarea from '@/frontend/components/Textarea';
 import TextInput from '@/frontend/components/TextInput';
 
 interface BlogPostRecord {
@@ -59,7 +60,7 @@ const EMPTY_FORM: BlogForm = {
 };
 
 function formatDate(value: string | null): string {
-  if (!value) return '—';
+  if (!value) return '-';
   return new Date(value).toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
@@ -234,13 +235,13 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
                           />
                         ) : (
                           <div className="w-12 h-12 rounded-lg bg-base-200 flex items-center justify-center text-base-content/40">
-                            —
+                            -
                           </div>
                         )}
                         <div>
                           <div className="font-semibold">{post.title}</div>
                           <div className="text-xs text-base-content/60 max-w-md truncate">
-                            {post.metaDescription || post.excerpt || '—'}
+                            {post.metaDescription || post.excerpt || '-'}
                           </div>
                         </div>
                       </div>
@@ -381,8 +382,7 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">Meta description</span>
-                <textarea
-                  className="textarea w-full"
+                <Textarea
                   value={form.metaDescription}
                   onChange={(event) => setForm((prev) => ({ ...prev, metaDescription: event.target.value }))}
                   placeholder="Short SEO description shown in search results"
@@ -392,8 +392,7 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">Excerpt</span>
-                <textarea
-                  className="textarea w-full"
+                <Textarea
                   value={form.excerpt}
                   onChange={(event) => setForm((prev) => ({ ...prev, excerpt: event.target.value }))}
                   placeholder="Short summary shown on the blog index"
@@ -403,8 +402,8 @@ export default function BlogManager({ initialPosts }: BlogManagerProps) {
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">Content (Markdown)</span>
-                <textarea
-                  className="textarea w-full font-mono text-sm"
+                <Textarea
+                  className="font-mono text-sm"
                   value={form.content}
                   onChange={(event) => setForm((prev) => ({ ...prev, content: event.target.value }))}
                   placeholder={'## Heading\n\nWrite your post in Markdown…'}

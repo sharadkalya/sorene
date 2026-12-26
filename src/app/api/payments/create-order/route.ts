@@ -11,7 +11,7 @@ const WINDOW_MS = 60_000;
 const MAX_ATTEMPTS = 10;
 
 /**
- * POST /api/payments/create-order — create a payment order for the checkout
+ * POST /api/payments/create-order - create a payment order for the checkout
  * (address + items). The amount is resolved server-side; no internal order is
  * created until `verify` succeeds. Thin HTTP adapter.
  */

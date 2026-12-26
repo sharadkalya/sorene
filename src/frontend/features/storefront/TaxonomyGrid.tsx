@@ -24,7 +24,7 @@ export default function TaxonomyGrid({ kind, items, counts }: TaxonomyGridProps)
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
         <h1 className="text-3xl font-semibold mb-4">{label}</h1>
-        <p className="text-base-content/60">Nothing here yet — check back soon.</p>
+        <p className="text-base-content/60">Nothing here yet - check back soon.</p>
       </div>
     );
   }

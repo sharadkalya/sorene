@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent, type InputHTMLAttributes, type Ref } from 'react';
 import Button from '@/frontend/components/Button';
+import Radio from '@/frontend/components/Radio';
 import TextInput from '@/frontend/components/TextInput';
 import { lookupPincode } from './api';
 import type { Address, Customer } from './types';
@@ -173,19 +174,17 @@ export default function AddressStep({
 
         <div className="space-y-3">
           {customer.addresses.map((address) => (
-            <label
+            <Radio
               key={address.id}
-              className="flex items-start gap-3 rounded-box border border-base-300 p-4 cursor-pointer hover:border-primary"
-            >
-              <input
-                type="radio"
-                name="delivery-address"
-                className="radio radio-primary mt-1"
-                checked={selectedAddressId === address.id}
-                onChange={() => onSelectAddress(address.id)}
-              />
-              <span className="text-sm leading-relaxed">{formatAddress(address)}</span>
-            </label>
+              name="delivery-address"
+              color="primary"
+              className="mt-1"
+              wrapperClassName="flex items-start gap-3 whitespace-normal rounded-box border border-base-300 p-4 cursor-pointer hover:border-primary text-base-content"
+              labelClassName="text-sm leading-relaxed"
+              label={formatAddress(address)}
+              checked={selectedAddressId === address.id}
+              onChange={() => onSelectAddress(address.id)}
+            />
           ))}
         </div>
 

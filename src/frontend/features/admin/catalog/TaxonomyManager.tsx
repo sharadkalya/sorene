@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
 import Switch from '@/frontend/components/Switch';
+import Textarea from '@/frontend/components/Textarea';
 import TextInput from '@/frontend/components/TextInput';
 import ImageUploader from './ImageUploader';
 
@@ -181,7 +182,7 @@ export default function TaxonomyManager({ kind, initialItems }: TaxonomyManagerP
                         />
                       ) : (
                         <div className="w-12 h-12 rounded-lg bg-base-200 flex items-center justify-center text-base-content/40">
-                          —
+                          -
                         </div>
                       )}
                     </td>
@@ -232,8 +233,7 @@ export default function TaxonomyManager({ kind, initialItems }: TaxonomyManagerP
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">Description</span>
-                <textarea
-                  className="textarea w-full"
+                <Textarea
                   value={form.description}
                   onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
                   placeholder="Optional short description"

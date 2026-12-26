@@ -39,7 +39,7 @@ const CustomerSchema = new mongoose.Schema<ICustomer>(
     phone: { type: String, required: true, unique: true, trim: true },
     name: { type: String, trim: true },
     // Optional profile email. Sparse (rather than a plain unique index) so
-    // that multiple customers without an email don't collide on the null key —
+    // that multiple customers without an email don't collide on the null key -
     // a regular unique index treats missing/null as duplicate values.
     email: {
       type: String,

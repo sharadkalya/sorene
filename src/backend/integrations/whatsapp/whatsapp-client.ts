@@ -77,7 +77,7 @@ function buildPayload(to: string, message: WhatsAppOutboundMessage): Record<stri
   }
   if (message.copyCode) {
     // Authentication templates carry a "Copy code" button whose URL also uses
-    // the OTP variable — omitting this parameter fails with error 131008.
+    // the OTP variable - omitting this parameter fails with error 131008.
     components.push({
       type: 'button',
       sub_type: 'url',
@@ -117,7 +117,7 @@ function mapGraphError(httpStatus: number, error: GraphErrorBody | undefined): A
   if (httpStatus === 401 || httpStatus === 403 || (code !== undefined && AUTH_CODES.has(code))) {
     return new AppError(
       'UPSTREAM_ERROR',
-      'WhatsApp rejected the server credentials. The access token is invalid or expired — regenerate it in the Meta developer dashboard.',
+      'WhatsApp rejected the server credentials. The access token is invalid or expired - regenerate it in the Meta developer dashboard.',
     );
   }
   if (code !== undefined && TEMPLATE_CODES.has(code)) {

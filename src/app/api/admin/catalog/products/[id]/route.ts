@@ -8,7 +8,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-/** PATCH /api/admin/catalog/products/[id] — update a product. */
+/** PATCH /api/admin/catalog/products/[id] - update a product. */
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdminApi();
   if (denied) return denied;
@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   }
 }
 
-/** DELETE /api/admin/catalog/products/[id] — delete a product. */
+/** DELETE /api/admin/catalog/products/[id] - delete a product. */
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdminApi();
   if (denied) return denied;

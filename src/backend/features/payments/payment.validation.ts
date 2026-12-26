@@ -3,7 +3,7 @@ import { formatIssues, orderCreateSchema } from '../orders/orders.validation';
 
 /**
  * Create a payment for the items/address the customer wants to order. The
- * amount is always derived server-side from the catalog — never trusted from
+ * amount is always derived server-side from the catalog - never trusted from
  * the client. Mirrors the order-create schema so the two never drift.
  */
 export const paymentCreateSchema = orderCreateSchema;

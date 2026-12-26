@@ -1,7 +1,7 @@
 /**
  * Provider-agnostic payment contracts. A `PaymentProvider` is the only thing
  * the payments feature depends on, so swapping Razorpay for another gateway
- * (e.g. Stripe) means adding a new implementation — never touching services.
+ * (e.g. Stripe) means adding a new implementation - never touching services.
  */
 
 export const RAZORPAY_PROVIDER_ID = 'razorpay';

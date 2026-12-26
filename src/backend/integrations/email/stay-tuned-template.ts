@@ -17,7 +17,7 @@ export function getStayTunedEmailTemplate(
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Your Exclusive Code Awaits — SORvÈNE</title>
+        <title>Your Exclusive Code Awaits - SORvÈNE</title>
         <style>
             * {
                 margin: 0;
@@ -379,7 +379,7 @@ export function getStayTunedEmailTemplate(
             <div class="content-section">
                 <div class="section-label">What This Means</div>
                 <h2 class="section-title">You're Among <em>the Few</em></h2>
-                <p class="section-text">By joining our circle, you've chosen intentionality over noise. This code isn't just a discount — it's our way of saying thank you for believing in what we're building.</p>
+                <p class="section-text">By joining our circle, you've chosen intentionality over noise. This code isn't just a discount - it's our way of saying thank you for believing in what we're building.</p>
 
                 <div class="feature-box">
                     <div class="feature-title">You Get:</div>

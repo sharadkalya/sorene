@@ -27,7 +27,7 @@ export async function getWishlist(customerId: string): Promise<WishlistProduct[]
   return hydrateWishlistProducts(slugs);
 }
 
-/** Number of hydrated (active) wishlist entries — used by the storefront header. */
+/** Number of hydrated (active) wishlist entries - used by the storefront header. */
 export async function getWishlistCount(customerId: string): Promise<number> {
   const products = await getWishlist(customerId);
   return products.length;

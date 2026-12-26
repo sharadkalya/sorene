@@ -211,7 +211,7 @@ export default function OrderDetails({ order }: { order: Order }) {
 
         {status === 'cancellation_requested' && (
           <div className="alert alert-info text-sm">
-            Cancellation requested — our team will review and confirm it.
+            Cancellation requested - our team will review and confirm it.
           </div>
         )}
 

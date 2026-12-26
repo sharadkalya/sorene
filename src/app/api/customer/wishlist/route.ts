@@ -8,8 +8,8 @@ import {
 } from '@/backend/features/wishlist/wishlist.service';
 
 /**
- * GET /api/customer/wishlist — hydrated active wishlist products in order.
- * POST /api/customer/wishlist — add a product by `{ slug }`.
+ * GET /api/customer/wishlist - hydrated active wishlist products in order.
+ * POST /api/customer/wishlist - add a product by `{ slug }`.
  */
 export async function GET() {
   const session = await requireCustomerApi();

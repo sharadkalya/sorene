@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import Checkbox from '@/frontend/components/Checkbox';
 import Select from '@/frontend/components/Select';
 import Switch from '@/frontend/components/Switch';
+import Textarea from '@/frontend/components/Textarea';
 import TextInput from '@/frontend/components/TextInput';
 import ImageUploader from './ImageUploader';
 
@@ -250,7 +252,7 @@ export default function ProductsManager({
                           />
                         ) : (
                           <div className="w-12 h-12 rounded-lg bg-base-200 flex items-center justify-center text-base-content/40">
-                            —
+                            -
                           </div>
                         )}
                         <div>
@@ -271,12 +273,12 @@ export default function ProductsManager({
                     <td className="text-sm text-base-content/70">
                       {product.categories.length
                         ? product.categories.map((category) => category.name).join(', ')
-                        : '—'}
+                        : '-'}
                     </td>
                     <td className="text-sm text-base-content/70">
                       {product.collections.length
                         ? product.collections.map((collection) => collection.name).join(', ')
-                        : '—'}
+                        : '-'}
                     </td>
                     <td>
                       <div className="flex gap-1 justify-end">
@@ -367,8 +369,7 @@ export default function ProductsManager({
 
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium">Description</span>
-                <textarea
-                  className="textarea w-full"
+                <Textarea
                   value={form.description}
                   onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
                   placeholder="Product details, materials, and story"
@@ -379,8 +380,7 @@ export default function ProductsManager({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-2">
                   <span className="text-sm font-medium">Material info (optional)</span>
-                  <textarea
-                    className="textarea w-full"
+                  <Textarea
                     value={form.materialInfo}
                     onChange={(event) => setForm((prev) => ({ ...prev, materialInfo: event.target.value }))}
                     placeholder="Fabrics, trims, hardware"
@@ -390,8 +390,7 @@ export default function ProductsManager({
 
                 <div className="flex flex-col gap-2">
                   <span className="text-sm font-medium">Manufacturing info (optional)</span>
-                  <textarea
-                    className="textarea w-full"
+                  <Textarea
                     value={form.manufacturingInfo}
                     onChange={(event) => setForm((prev) => ({ ...prev, manufacturingInfo: event.target.value }))}
                     placeholder="Where and how it is made"
@@ -417,17 +416,17 @@ export default function ProductsManager({
                       <p className="text-sm text-base-content/50">No categories yet.</p>
                     )}
                     {categories.map((category) => (
-                      <label key={category.id} className="label cursor-pointer justify-start gap-3 py-1">
-                        <input
-                          type="checkbox"
-                          className="checkbox checkbox-primary checkbox-sm"
-                          checked={form.categoryIds.includes(category.id)}
-                          onChange={() =>
-                            setForm((prev) => ({ ...prev, categoryIds: toggleId(prev.categoryIds, category.id) }))
-                          }
-                        />
-                        <span>{category.name}</span>
-                      </label>
+                      <Checkbox
+                        key={category.id}
+                        color="primary"
+                        size="sm"
+                        wrapperClassName="py-1"
+                        label={category.name}
+                        checked={form.categoryIds.includes(category.id)}
+                        onChange={() =>
+                          setForm((prev) => ({ ...prev, categoryIds: toggleId(prev.categoryIds, category.id) }))
+                        }
+                      />
                     ))}
                   </div>
                 </div>
@@ -439,17 +438,17 @@ export default function ProductsManager({
                       <p className="text-sm text-base-content/50">No collections yet.</p>
                     )}
                     {collections.map((collection) => (
-                      <label key={collection.id} className="label cursor-pointer justify-start gap-3 py-1">
-                        <input
-                          type="checkbox"
-                          className="checkbox checkbox-secondary checkbox-sm"
-                          checked={form.collectionIds.includes(collection.id)}
-                          onChange={() =>
-                            setForm((prev) => ({ ...prev, collectionIds: toggleId(prev.collectionIds, collection.id) }))
-                          }
-                        />
-                        <span>{collection.name}</span>
-                      </label>
+                      <Checkbox
+                        key={collection.id}
+                        color="secondary"
+                        size="sm"
+                        wrapperClassName="py-1"
+                        label={collection.name}
+                        checked={form.collectionIds.includes(collection.id)}
+                        onChange={() =>
+                          setForm((prev) => ({ ...prev, collectionIds: toggleId(prev.collectionIds, collection.id) }))
+                        }
+                      />
                     ))}
                   </div>
                 </div>

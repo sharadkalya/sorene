@@ -24,7 +24,7 @@ for template management but is not used when sending.
 
 ## Testing the endpoint
 
-`GET /api/status/whatsapp?to=<number>` — admin-only. It sends Meta's pre-approved `hello_world` template
+`GET /api/status/whatsapp?to=<number>` - admin-only. It sends Meta's pre-approved `hello_world` template
 (`en_US`) to the recipient.
 
 Why a template: free-form text can only be sent within 24 hours of the recipient's last message to you, which a

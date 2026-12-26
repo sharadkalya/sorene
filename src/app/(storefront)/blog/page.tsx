@@ -5,7 +5,7 @@ import BlogIndex from '@/frontend/features/storefront/BlogIndex';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Blog — SORvÈNE',
+  title: 'Blog - SORvÈNE',
   description: 'Stories on quiet luxury, craftsmanship, and the intention behind every SORvÈNE bag.',
 };
 

@@ -9,7 +9,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-/** POST /api/customer/orders — place an order for the authenticated customer. */
+/** POST /api/customer/orders - place an order for the authenticated customer. */
 export async function POST(request: NextRequest) {
   const session = await requireCustomerApi();
   if (session instanceof NextResponse) {
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** GET /api/customer/orders — the authenticated customer's orders, newest first. */
+/** GET /api/customer/orders - the authenticated customer's orders, newest first. */
 export async function GET() {
   const session = await requireCustomerApi();
   if (session instanceof NextResponse) {

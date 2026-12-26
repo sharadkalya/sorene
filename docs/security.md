@@ -22,7 +22,7 @@ its own identity.
 
 - Customer resources (addresses) are scoped to the authenticated principal: handlers resolve the
   customer from the session cookie (`requireCustomerApi`) and pass that `customerId` to the
-  service — never a client-supplied id.
+  service - never a client-supplied id.
 - Never accept user/tenant IDs from the client as the identity.
 
 ## Secret management
@@ -62,7 +62,7 @@ its own identity.
 
 ## Error handling & logging
 
-- Clients receive consistent, non-leaking errors via `jsonError` — no stack traces, DB internals, or provider responses.
+- Clients receive consistent, non-leaking errors via `jsonError` - no stack traces, DB internals, or provider responses.
 - Log useful diagnostics server-side; never log passwords, tokens, secret keys, or unnecessary PII.
 
 ## Ecommerce-specific controls (when features arrive)

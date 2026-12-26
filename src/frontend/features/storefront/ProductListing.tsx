@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import Checkbox from '@/frontend/components/Checkbox';
 import Select from '@/frontend/components/Select';
 import TextInput from '@/frontend/components/TextInput';
 import ProductCard, { type StorefrontProduct } from './ProductCard';
@@ -164,18 +165,20 @@ export default function ProductListing(props: ProductListingProps) {
                 <h3 className="font-semibold mb-2">Category</h3>
                 <div className="space-y-1 max-h-56 overflow-y-auto">
                   {catalog.categories.map((category) => (
-                    <label key={category.id} className="label cursor-pointer justify-start gap-3 py-0">
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-primary checkbox-sm"
-                        checked={selectedCategorySlugs.includes(category.slug)}
-                        onChange={() => toggleCategory(category.slug)}
-                      />
-                      <span>{category.name}</span>
-                      <span className="text-xs text-base-content/50 ml-auto">
-                        {catalog.categoryCounts[category.id] ?? 0}
-                      </span>
-                    </label>
+                    <Checkbox
+                      key={category.id}
+                      color="primary"
+                      size="sm"
+                      wrapperClassName="py-0"
+                      label={category.name}
+                      trailing={
+                        <span className="text-xs text-base-content/50 ml-auto">
+                          {catalog.categoryCounts[category.id] ?? 0}
+                        </span>
+                      }
+                      checked={selectedCategorySlugs.includes(category.slug)}
+                      onChange={() => toggleCategory(category.slug)}
+                    />
                   ))}
                 </div>
               </div>
@@ -186,18 +189,20 @@ export default function ProductListing(props: ProductListingProps) {
                 <h3 className="font-semibold mb-2">Collection</h3>
                 <div className="space-y-1 max-h-56 overflow-y-auto">
                   {catalog.collections.map((collection) => (
-                    <label key={collection.id} className="label cursor-pointer justify-start gap-3 py-0">
-                      <input
-                        type="checkbox"
-                        className="checkbox checkbox-secondary checkbox-sm"
-                        checked={selectedCollectionSlugs.includes(collection.slug)}
-                        onChange={() => toggleCollection(collection.slug)}
-                      />
-                      <span>{collection.name}</span>
-                      <span className="text-xs text-base-content/50 ml-auto">
-                        {catalog.collectionCounts[collection.id] ?? 0}
-                      </span>
-                    </label>
+                    <Checkbox
+                      key={collection.id}
+                      color="secondary"
+                      size="sm"
+                      wrapperClassName="py-0"
+                      label={collection.name}
+                      trailing={
+                        <span className="text-xs text-base-content/50 ml-auto">
+                          {catalog.collectionCounts[collection.id] ?? 0}
+                        </span>
+                      }
+                      checked={selectedCollectionSlugs.includes(collection.slug)}
+                      onChange={() => toggleCollection(collection.slug)}
+                    />
                   ))}
                 </div>
               </div>
@@ -303,7 +308,7 @@ export default function ProductListing(props: ProductListingProps) {
               <div className="card bg-base-100 border border-base-300">
                 <div className="card-body items-center text-center py-16 gap-3">
                   <p className="font-medium">The new collection is arriving soon.</p>
-                  <p className="text-base-content/60">We&apos;re curating our first drop — check back shortly.</p>
+                  <p className="text-base-content/60">We&apos;re curating our first drop - check back shortly.</p>
                   <Button href="/" variant="primary" size="sm" className="mt-2">
                     Back to home
                   </Button>

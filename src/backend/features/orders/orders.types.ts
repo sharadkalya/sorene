@@ -60,7 +60,7 @@ export interface OrderReturnRecord {
   decidedAt?: string;
 }
 
-/** Safe customer-facing order shape — never includes the customer id/phone. */
+/** Safe customer-facing order shape - never includes the customer id/phone. */
 export interface OrderRecord {
   id: string;
   number: string;

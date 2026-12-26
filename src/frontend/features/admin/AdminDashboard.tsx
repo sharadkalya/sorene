@@ -4,12 +4,19 @@ import { useState } from 'react';
 import { THEMES } from '@/common/themes';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import Checkbox from '@/frontend/components/Checkbox';
+import Radio from '@/frontend/components/Radio';
+import Select from '@/frontend/components/Select';
+import Switch from '@/frontend/components/Switch';
+import Textarea from '@/frontend/components/Textarea';
+import TextInput from '@/frontend/components/TextInput';
 
 export default function AdminDashboard({ initialTheme }: { initialTheme: string }) {
   const [currentTheme, setCurrentTheme] = useState(initialTheme);
   const [previewTheme, setPreviewTheme] = useState(initialTheme);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [demoToggle, setDemoToggle] = useState(true);
 
   const handleThemeChange = async (theme: string) => {
     setSaving(true);
@@ -202,54 +209,39 @@ export default function AdminDashboard({ initialTheme }: { initialTheme: string 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Form Column 1 */}
                   <div className="space-y-2">
-                    <fieldset className="fieldset">
-                      <legend className="fieldset-legend">Text Input</legend>
-                      <input type="text" placeholder="Enter text" className="input w-full" />
-                    </fieldset>
+                    <div className="flex flex-col gap-2">
+                      <span className="text-sm font-medium">Text Input</span>
+                      <TextInput type="text" placeholder="Enter text" />
+                    </div>
 
-                    <fieldset className="fieldset">
-                      <legend className="fieldset-legend">Select Menu</legend>
-                      <select className="select w-full" defaultValue="">
+                    <div className="flex flex-col gap-2">
+                      <span className="text-sm font-medium">Select Menu</span>
+                      <Select className="w-full" defaultValue="">
                         <option value="" disabled>Choose option</option>
                         <option>Option 1</option>
                         <option>Option 2</option>
-                      </select>
-                    </fieldset>
+                      </Select>
+                    </div>
 
-                    <label className="label cursor-pointer justify-start gap-3">
-                      <input type="checkbox" className="checkbox checkbox-primary" />
-                      <span>Accept terms</span>
-                    </label>
+                    <Checkbox color="primary" label="Accept terms" />
                   </div>
 
                   {/* Form Column 2 */}
                   <div className="space-y-2">
-                    <fieldset className="fieldset">
-                      <legend className="fieldset-legend">Textarea</legend>
-                      <textarea
-                        className="textarea h-20 w-full"
-                        placeholder="Message"
-                      ></textarea>
-                    </fieldset>
+                    <div className="flex flex-col gap-2">
+                      <span className="text-sm font-medium">Textarea</span>
+                      <Textarea className="h-20" placeholder="Message" />
+                    </div>
 
-                    <fieldset className="fieldset">
-                      <legend className="fieldset-legend">Radio Buttons</legend>
+                    <div className="flex flex-col gap-2">
+                      <span className="text-sm font-medium">Radio Buttons</span>
                       <div className="space-y-1">
-                        <label className="label cursor-pointer justify-start gap-3">
-                          <input type="radio" name="radio-theme" className="radio radio-primary" defaultChecked />
-                          <span>Option A</span>
-                        </label>
-                        <label className="label cursor-pointer justify-start gap-3">
-                          <input type="radio" name="radio-theme" className="radio radio-secondary" />
-                          <span>Option B</span>
-                        </label>
+                        <Radio name="radio-theme" color="primary" label="Option A" defaultChecked />
+                        <Radio name="radio-theme" color="secondary" label="Option B" />
                       </div>
-                    </fieldset>
+                    </div>
 
-                    <label className="label cursor-pointer justify-start gap-3">
-                      <input type="checkbox" className="toggle toggle-primary" defaultChecked />
-                      <span>Toggle</span>
-                    </label>
+                    <Switch label="Toggle" checked={demoToggle} onChange={setDemoToggle} />
                   </div>
                 </div>
               </div>

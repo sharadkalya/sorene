@@ -4,7 +4,7 @@ import { jsonError } from '@/backend/http';
 import { removeFromWishlist } from '@/backend/features/wishlist/wishlist.service';
 
 /**
- * DELETE /api/customer/wishlist/[slug] — remove a product from the wishlist
+ * DELETE /api/customer/wishlist/[slug] - remove a product from the wishlist
  * and return the updated hydrated list.
  */
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {

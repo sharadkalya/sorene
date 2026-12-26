@@ -8,7 +8,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/admin/catalog/products — admin list (all statuses). */
+/** GET /api/admin/catalog/products - admin list (all statuses). */
 export async function GET() {
   const denied = await requireAdminApi();
   if (denied) return denied;
@@ -21,7 +21,7 @@ export async function GET() {
   }
 }
 
-/** POST /api/admin/catalog/products — create a product. */
+/** POST /api/admin/catalog/products - create a product. */
 export async function POST(request: NextRequest) {
   const denied = await requireAdminApi();
   if (denied) return denied;

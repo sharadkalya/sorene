@@ -1,18 +1,20 @@
-# `src/backend` — Services, Data Access, Integrations, Auth
+# `src/backend` - Services, Data Access, Integrations, Auth
 
-Extends the root `AGENTS.md`. This is the **server-only** business layer.
+Extends the root `AGENTS.md`. Canonical backend rules live in [`agents/backend.md`](../../agents/backend.md). Read it before changing files here.
 
-## Rules
+This is the **server-only** business layer.
 
-- **Features** live in `src/backend/features/<feature>/` and follow the split:
-  - `*.types.ts` — API/response contracts.
-  - `*.validation.ts` — Zod schemas + `formatIssues`.
-  - `*.repository.ts` — all Mongoose queries/persistence for the feature.
-  - `*.service.ts` — business rules/workflows; throws `AppError`.
-- **Handlers never call repositories or models directly** — only services.
-- **DB access** goes through `integrations/database/connection.ts#getMongoConnection` (the one shared connection). Models live in `integrations/database/models/`. Do not create new pools or per-request connections. Every repository function must `await getMongoConnection()` before querying a model. See `docs/models.md` for the field/index reference.
-- **Integrations** (`integrations/*`) own external SDKs (email, R2 storage). Initialize clients lazily; read config from `common/env.ts`; expose small typed functions. Business logic must not import provider SDKs.
-- **Errors**: throw `AppError` with the right code; map to responses with `http.ts#jsonError`. Never return raw `error.message` to clients.
-- **Auth**: `auth/session.ts` (cookie helpers) + `auth/token.ts` (pure sign/verify) + `auth/requireAdmin.ts` (guards) + `auth/credentials.ts` (env-based credential check) + `auth/rate-limit.ts` (login throttling).
-- Keep this layer free of React, `next/navigation` page concerns, and anything that would be bundled to the browser. `next/headers` usage is acceptable only in the auth cookie helpers.
-- Add unit tests alongside (`*.test.ts`), especially for services, validation, and auth.
+## Local layout
+
+- `auth/` - `session.ts` (cookie helpers), `token.ts` (pure sign/verify), `requireAdmin.ts` (guards), `credentials.ts` (env-based credential check), `rate-limit.ts` (login throttling).
+- `features/<feature>/` - `*.types.ts`, `*.validation.ts`, `*.repository.ts`, `*.service.ts` as needed.
+- `integrations/` - `database/` (shared connection + models), `email/`, `storage/`, `firebase/`, `payments/`, `whatsapp/`.
+- `errors.ts` - `AppError` types. `http.ts` - `jsonError` and HTTP helpers.
+
+## Directory-specific reminders
+
+- Handlers never call repositories or models directly - only services.
+- Repository functions `await getMongoConnection()` before querying. See `docs/models.md` for the field/index reference.
+- Keep `auth/` guards as the only place server-side authorization is enforced.
+- Keep this layer free of React and `next/navigation` page concerns; `next/headers` usage is acceptable only in the auth cookie helpers.
+- Add unit tests alongside (`*.test.ts`), especially for services, validation, auth and error handling.

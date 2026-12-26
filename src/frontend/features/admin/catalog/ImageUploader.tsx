@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Button from '@/frontend/components/Button';
+import FileInput from '@/frontend/components/FileInput';
 
 interface ImageUploaderProps {
   images: string[];
@@ -105,12 +106,10 @@ export default function ImageUploader({ images, onChange, max = 12 }: ImageUploa
         )}
       </div>
 
-      <input
+      <FileInput
         ref={inputRef}
-        type="file"
         accept="image/*"
         multiple
-        className="hidden"
         onChange={(event) => handleFiles(event.target.files)}
       />
 

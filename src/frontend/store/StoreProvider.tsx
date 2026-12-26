@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { Provider } from 'react-redux';
-import { makeStore, type AppStore } from './store';
-import { persistCart } from './slices/cart.slice';
+import { makeStore, type AppStore } from './index';
+import { persistCart } from './services/cart.service';
 
 /**
  * Client-side Redux provider. Creates the store once per browser app and

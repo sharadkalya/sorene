@@ -13,7 +13,7 @@ const updateOrderStatusSchema = z.object({
 });
 
 /**
- * PATCH /api/admin/orders/[id] — admin-only status update. The UI offers the
+ * PATCH /api/admin/orders/[id] - admin-only status update. The UI offers the
  * appropriate next status; customers request cancellations separately and an
  * admin confirms them here.
  */
