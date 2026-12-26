@@ -50,3 +50,7 @@ yarn build
 ```
 
 Report actual results. Do not claim a check passed without running it.
+
+Use `yarn dev` for live reload while iterating. `yarn start` serves the built `.next` output only; run `yarn build` and restart it after changes.
+
+For UI changes, also verify the rendered layout per [ui.md](ui.md) (stacked, wrapped-row or grid control layout, label/helper spacing, no overlap) and update colocated tests when shared component layout classes change.

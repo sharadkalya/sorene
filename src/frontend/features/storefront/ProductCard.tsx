@@ -1,9 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import { isProductPurchasable, type ProductStatus } from '@/common/product-status';
 import { useAppDispatch } from '@/frontend/store/hooks';
 import { addItem } from '@/frontend/store/actions/cart.actions';
 import Button from '@/frontend/components/Button';
+import Badge from '@/frontend/components/Badge';
+import {
+  PRODUCT_STATUS_BADGE,
+  PRODUCT_STATUS_LABELS,
+} from '@/frontend/features/catalog/product-status';
 import { useWishlistToggle } from '@/frontend/features/wishlist/useWishlistToggle';
 import { formatPrice } from './format';
 
@@ -14,6 +20,7 @@ export interface StorefrontProduct {
   price: number;
   compareAtPrice: number | null;
   images: string[];
+  status?: ProductStatus;
 }
 
 interface ProductCardProps {
@@ -32,7 +39,12 @@ export default function ProductCard({ product }: ProductCardProps) {
     image,
   });
 
+  const purchasable = !product.status || isProductPurchasable(product.status);
+  const statusLabel = product.status ? PRODUCT_STATUS_LABELS[product.status] : '';
+  const showStatusBadge = product.status !== undefined && product.status !== 'published';
+
   const handleAdd = () => {
+    if (!purchasable) return;
     dispatch(
       addItem({
         slug: product.slug,
@@ -57,6 +69,15 @@ export default function ProductCard({ product }: ProductCardProps) {
             <div className="w-full h-full flex items-center justify-center text-base-content/30">No image</div>
           )}
         </Link>
+        {showStatusBadge && product.status && (
+          <Badge
+            variant={PRODUCT_STATUS_BADGE[product.status]}
+            size="sm"
+            className="absolute top-2 left-2 z-10 pointer-events-none"
+          >
+            {statusLabel}
+          </Badge>
+        )}
         <button
           type="button"
           onClick={toggle}
@@ -99,8 +120,8 @@ export default function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
         </div>
-        <Button onClick={handleAdd} variant="outline" size="sm" className="mt-1">
-          Add to Cart
+        <Button onClick={handleAdd} variant="outline" size="sm" className="mt-1" disabled={!purchasable}>
+          {purchasable ? 'Add to Cart' : statusLabel}
         </Button>
       </div>
     </div>

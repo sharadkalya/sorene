@@ -53,7 +53,7 @@ Rules enforced by this direction:
 
 **Server component page**: auth-guarding layout (admin) runs first → page calls a service → passes plain data to a client component.
 
-**Public storefront** (`/api/stay-tuned`, `GET /api/settings`): validation → service → consistent response. `PUT /api/settings` is admin-only.
+**Public storefront** (`/api/stay-tuned`, `GET /api/settings`, `GET/POST /api/shop`): validation → service → consistent response. `GET/POST /api/shop` accepts catalog filters and sort through query params (POST also accepts JSON body fields). `PUT /api/settings` is admin-only.
 
 ## Authentication & authorization flow
 

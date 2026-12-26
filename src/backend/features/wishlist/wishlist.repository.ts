@@ -1,7 +1,13 @@
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import CustomerModel from '@/backend/integrations/database/models/Customer';
 import ProductModel, { type IProduct } from '@/backend/integrations/database/models/Product';
+import {
+  LEGACY_PRODUCT_STATUSES,
+  VISIBLE_PRODUCT_STATUSES,
+} from '@/common/product-status';
 import type { WishlistProduct } from './wishlist.types';
+
+const VISIBLE_STATUS_VALUES = [...VISIBLE_PRODUCT_STATUSES, ...LEGACY_PRODUCT_STATUSES];
 
 /**
  * Persistence for wishlists.
@@ -59,19 +65,25 @@ export async function removeWishlistSlug(customerId: string, slug: string): Prom
   return (doc.wishlist ?? []).slice();
 }
 
-/** True when `slug` resolves to an active product. */
+/** True when `slug` resolves to a storefront-visible product. */
 export async function findActiveProductBySlug(slug: string): Promise<boolean> {
   await getMongoConnection();
-  const count = await ProductModel.countDocuments({ slug, status: 'active' }).exec();
+  const count = await ProductModel.countDocuments({
+    slug,
+    status: { $in: VISIBLE_STATUS_VALUES },
+  }).exec();
   return count > 0;
 }
 
-/** Hydrate wishlist slugs into active product summaries, preserving order. */
+/** Hydrate wishlist slugs into visible product summaries, preserving order. */
 export async function hydrateWishlistProducts(slugs: string[]): Promise<WishlistProduct[]> {
   if (slugs.length === 0) return [];
 
   await getMongoConnection();
-  const docs = await ProductModel.find({ slug: { $in: slugs }, status: 'active' }).exec();
+  const docs = await ProductModel.find({
+    slug: { $in: slugs },
+    status: { $in: VISIBLE_STATUS_VALUES },
+  }).exec();
 
   const bySlug = new Map<string, WishlistProduct>();
   for (const doc of docs) {

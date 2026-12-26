@@ -97,20 +97,24 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | --- | --- | --- |
 | `name` | `String` | required, trimmed, ≤160 chars |
 | `slug` | `String` | required, unique, lowercased, generated from `name` |
-| `description` | `String` | required |
-| `price` | `Number` | required, ≥0 |
+| `description` | `String` | optional, default `''` |
+| `price` | `Number` | default `0`, ≥0 |
 | `compareAtPrice` | `Number` | optional, default `null`, ≥0; used for "was" price display |
 | `images` | `[String]` | default `[]`, ≤12; public R2 URLs |
 | `categories` | `[ObjectId ref Category]` | default `[]`; many-to-many |
 | `collections` | `[ObjectId ref Collection]` | default `[]`; many-to-many |
-| `status` | `String` | enum `draft` / `active`, default `draft`; only `active` is shown on the storefront |
+| `status` | `String` | enum `draft` / `published` / `out_of_stock` / `coming_soon` / `archived`, default `draft`; `draft` and `archived` are hidden from shoppers, and only `published` is purchasable; legacy `active` is read as `published` |
 | `featured` | `Boolean` | default `false`; featured-first default sort |
 | `materialInfo` | `String` | optional, default `''`, ≤500; shown on the product detail page |
 | `manufacturingInfo` | `String` | optional, default `''`, ≤500; shown on the product detail page |
+| `color` | `{ name, hex }` | optional, default `null`; `name` is 1-60 chars, `hex` is `#rgb` or `#rrggbb`, normalized to lowercase `#rrggbb` |
 | `stockQuantity` | `Number` | default `0`, ≥0 integer; internal-only - never returned by storefront APIs |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 
 Indexes: `{ slug: 1 }` (unique), `{ status: 1, featured: -1, createdAt: -1 }`.
+
+A product can be created as a draft with only a name and optional categories/collections; its
+description defaults to `''` and its price to `0` until completed on the edit page.
 
 The service validates that every `categories`/`collections` id exists before persisting, so
 products cannot reference a deleted taxonomy.

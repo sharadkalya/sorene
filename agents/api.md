@@ -11,8 +11,8 @@ Covers browser HTTP from `src/frontend` and external calls from `src/backend`. U
 
 ## Client API modules
 
-- All client HTTP for a feature lives in `src/frontend/features/<area>/api.ts`. Components and hooks call those functions; they do not call `fetch` directly.
-- Existing inline `fetch` calls in components are legacy. When you touch a component that makes a direct call, move that call into the feature's `api.ts`.
+- New client HTTP for a feature belongs in `src/frontend/features/<area>/api.ts`. Components and hooks call those functions rather than `fetch` directly.
+- Existing inline `fetch` calls in components are legacy debt. When you touch a component that makes a direct call, move that call into the feature's `api.ts`.
 - API modules handle HTTP only: URL building, method/headers/body, response parsing and error normalization. No React, no Redux dispatch, no UI state.
 - Types for requests and responses come from the feature's `types.ts` or the backend contract. No `any`.
 - Use `encodeURIComponent` for path/query values.

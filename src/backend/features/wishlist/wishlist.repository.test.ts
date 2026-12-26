@@ -41,7 +41,7 @@ function productDoc(slug: string) {
     price: 100,
     compareAtPrice: 150,
     images: ['https://cdn.example.com/img.jpg'],
-    status: 'active',
+    status: 'published',
     featured: false,
   };
 }

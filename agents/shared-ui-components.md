@@ -7,7 +7,7 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 - Always check `src/frontend/components/` before creating a component.
 - Prefer extending an existing component over creating another with similar functionality.
 - Keep shared components generic and reusable. Feature-specific logic belongs in `src/frontend/features/<area>/`.
-- Every component has a one-line JSDoc describing its purpose, props and supported variants.
+- Shared UI primitives have a one-line JSDoc when the name doesn't fully describe purpose, props or variants.
 - Use TypeScript interfaces or types for props; export them when they may be reused.
 - Do not hardcode application-specific values, labels, messages, options, URLs, limits or business rules in shared components. Accept them through props or exported constants.
 - Components with multiple visual states expose a typed `variant` prop, plus `size` / `type` / `status` where needed. Export reusable variant/type/constant maps instead of scattering string literals.
@@ -22,11 +22,12 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 ## 2. Styling
 
 - Follow DaisyUI conventions, not just occasional DaisyUI classes; pair Tailwind utilities where needed.
-- Theme tokens only (`bg-base-100`, `text-base-content`, `border-base-300`, …). No hardcoded colours or Tailwind colour scales.
+- Theme tokens only in new or changed components (`bg-base-100`, `text-base-content`, `border-base-300`, …). Do not add hardcoded colours or Tailwind colour scales.
 - Components must support light/dark themes without component-level changes.
 - Use consistent DaisyUI sizing, spacing, border, radius and typography conventions.
-- No second component library or styling framework; check the installed DaisyUI version (`^5.5`) before using classes.
-- Avoid excessive custom CSS; Tailwind/DaisyUI first. Keep a stable root class name for DevTools/identification as in `ui.md`.
+- Row controls (`Checkbox`, `Radio`) are block-level `flex` rows with `whitespace-normal` labels so vertical lists stack and grid/flex-row layouts can wrap. Never rely on daisyUI `.label` alone (`inline-flex` + `nowrap`).
+- No second component library or styling framework; use current daisyUI 5.5.x classes (repo currently pairs daisyUI 5.5 with Tailwind 3.4) and pair them with Tailwind utilities for layout.
+- Avoid excessive custom CSS; Tailwind/DaisyUI first. When a component has a custom stylesheet, keep a stable root class name as in `ui.md`.
 
 ## 3. Modification rules
 
@@ -36,6 +37,7 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 - Do not rename or remove existing props without explicit approval.
 - New variants keep the existing default behaviour.
 - Check affected usages after changing behaviour and update colocated tests.
+- When changing wrapper or layout classes, add or update a colocated test asserting the required classes (for example `flex`, `whitespace-normal`, checkbox `overflow-hidden`) and check every usage.
 
 ## 4. Organization
 
@@ -55,8 +57,9 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 | `TextInput` | Shared text/email/password/number input; `input` + size + full width, forwardRef. |
 | `Textarea` | Shared multiline input; `textarea` + size + full width, forwardRef. |
 | `Select` | Shared select; `select` + size, forwardRef. |
-| `Checkbox` | Labeled checkbox row with typed `color` / `size` and optional `trailing` content. |
-| `Radio` | Labeled radio option row with typed `color` / `size`; `wrapperClassName` / `labelClassName` for custom option layouts. |
+| `ColorInput` | Native color picker input (`type="color"`) with typed `size` and theme-token styling. |
+| `Checkbox` | Labeled block-level checkbox row (`flex`, wrapping) with typed `color` / `size` and optional `trailing` content. |
+| `Radio` | Labeled block-level radio option row (`flex`, wrapping) with typed `color` / `size`; `wrapperClassName` / `labelClassName` for custom option layouts. |
 | `Switch` | Labeled on/off toggle with optional description and disabled state. Prefer over a bare `toggle` input. |
 | `FileInput` | Hidden file input triggered by a `Button` or styled `label`; supports ref and standard file input props. |
 
@@ -72,7 +75,7 @@ Build these when a feature needs them; replace duplicated inline markup as you t
 
 | Component | Intended usage / replaces |
 | --- | --- |
-| `FormField` | Label + control + helper/error wrapper following the `div flex flex-col gap-2` pattern. |
+| `FormField` | Label + control + helper/error wrapper following the repo's default field layout (stacked or inline/grid per design). |
 | `EmptyState` | Consistent empty lists and first-time states (cart, products, orders, wishlist). |
 | `LoadingState` | Consistent loading spinner/placeholder states. |
 | `ErrorState` | Consistent error presentation for failed loads and actions. |
@@ -87,7 +90,7 @@ Build these when a feature needs them; replace duplicated inline markup as you t
 ### Button
 
 - Follow DaisyUI button conventions and the existing `Button` variants (`default`, `primary`, `secondary`, `accent`, `neutral`, `outline`, `ghost`, `link`, `error`).
-- Support sizes, loading/disabled states and link mode. Do not create separate components for every button style.
+- Support sizes, disabled state (spinner children for loading) and link mode. Do not create separate components for every button style.
 
 ### Badge / StatusBadge
 
@@ -95,8 +98,9 @@ Build these when a feature needs them; replace duplicated inline markup as you t
 
 ### Form controls
 
-- Match DaisyUI v5 class names (`input`, `select`, `textarea`, `checkbox`, `radio`, `toggle`) and the repo's label-above-control pattern.
+- Match DaisyUI v5 class names (`input`, `select`, `textarea`, `checkbox`, `radio`, `toggle`) and the repo's default label-above-control pattern; inline or grid arrangements are valid when they stay readable and spaced.
 - Use the shared control components rather than raw tags: `TextInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `FileInput`.
+- `Checkbox` / `Radio` rows must stay block-level (`flex`) and wrap long labels (`whitespace-normal`). Let the parent choose the layout: `flex flex-col`, `grid`, or wrapped flex rows, with spacing from parent `gap-*`. Keep the checkbox input clipped (`overflow-hidden`) so its rotated daisyUI pseudo-element does not create phantom overflow in scrollable filter lists.
 - Support `disabled`, `required`, error styling and refs where applicable.
 - Do not embed validation rules; validation belongs in the feature's Zod schema.
 

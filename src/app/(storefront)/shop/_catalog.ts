@@ -1,4 +1,5 @@
 import { getStorefrontCatalog } from '@/backend/features/catalog/catalog.service';
+import { storefrontSortSchema } from '@/backend/features/catalog/catalog.validation';
 import type { StorefrontCatalogFilters } from '@/backend/features/catalog/catalog.types';
 
 /**
@@ -18,20 +19,26 @@ function asList(value: string | string[] | undefined): string[] {
   return single.split(',').map((part) => part.trim()).filter(Boolean);
 }
 
+function asPrice(value: string | string[] | undefined): number | undefined {
+  const raw = asString(value);
+  if (!raw) return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+}
+
 export function buildFilters(
   params: SearchParams,
   options: { categorySlug?: string; collectionSlug?: string } = {},
 ): StorefrontCatalogFilters {
-  const minPrice = asString(params.minPrice);
-  const maxPrice = asString(params.maxPrice);
+  const parsedSort = storefrontSortSchema.safeParse(asString(params.sort));
 
   return {
     categorySlugs: options.categorySlug ? [options.categorySlug] : asList(params.category),
     collectionSlugs: options.collectionSlug ? [options.collectionSlug] : asList(params.collection),
     q: asString(params.q),
-    minPrice: minPrice ? Number(minPrice) : undefined,
-    maxPrice: maxPrice ? Number(maxPrice) : undefined,
-    sort: asString(params.sort),
+    minPrice: asPrice(params.minPrice),
+    maxPrice: asPrice(params.maxPrice),
+    sort: parsedSort.success ? parsedSort.data : undefined,
   };
 }
 

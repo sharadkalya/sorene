@@ -1,4 +1,9 @@
 import { AppError } from '@/backend/errors';
+import {
+  LEGACY_PRODUCT_STATUSES,
+  VISIBLE_PRODUCT_STATUSES,
+  isProductVisible,
+} from '@/common/product-status';
 import { slugify } from './catalog.slug';
 import * as repo from './catalog.repository';
 import {
@@ -7,15 +12,18 @@ import {
   formatIssues,
   productCreateSchema,
   productUpdateSchema,
+  storefrontCatalogQuerySchema,
   type CategoryInput,
   type CollectionInput,
   type ProductCreateInput,
   type ProductUpdateInput,
+  type StorefrontCatalogQuery,
 } from './catalog.validation';
 import type {
   AdminProductRecord,
   CategoryRecord,
   CollectionRecord,
+  ProductColor,
   ProductRecord,
   StorefrontCatalog,
   StorefrontCatalogFilters,
@@ -26,8 +34,40 @@ import type {
  * and storefront faceting. All persistence happens in `catalog.repository`.
  */
 
+const STOREFRONT_STATUS_VALUES = [...VISIBLE_PRODUCT_STATUSES, ...LEGACY_PRODUCT_STATUSES];
+
 function escapeRegExp(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function toSlugList(value?: string | string[]): string[] | undefined {
+  const slugs = (Array.isArray(value) ? value : value ? [value] : [])
+    .flatMap((entry) => entry.split(','))
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  return slugs.length ? slugs : undefined;
+}
+
+function toStorefrontFilters(query: StorefrontCatalogQuery): StorefrontCatalogFilters {
+  return {
+    categorySlugs: toSlugList(query.category),
+    collectionSlugs: toSlugList(query.collection),
+    q: query.q?.trim() || undefined,
+    minPrice: query.minPrice,
+    maxPrice: query.maxPrice,
+    sort: query.sort,
+  };
+}
+
+function discountPercent(product: ProductRecord): number {
+  if (!product.compareAtPrice || product.compareAtPrice <= product.price) return 0;
+  return (product.compareAtPrice - product.price) / product.compareAtPrice;
+}
+
+function sortByDiscount(products: ProductRecord[]): ProductRecord[] {
+  return [...products].sort(
+    (a, b) => discountPercent(b) - discountPercent(a) || b.createdAt.localeCompare(a.createdAt),
+  );
 }
 
 async function ensureUniqueCategorySlug(base: string, excludeId?: string): Promise<string> {
@@ -58,6 +98,22 @@ async function ensureUniqueProductSlug(base: string, excludeId?: string): Promis
     suffix += 1;
   }
   return slug;
+}
+
+function requireProductSlugBase(name: string): string {
+  const base = slugify(name);
+  if (!base) {
+    throw new AppError('VALIDATION_ERROR', 'Name must contain letters or numbers to generate a URL slug.');
+  }
+  return base;
+}
+
+function normalizeProductColor(color: ProductColor): ProductColor {
+  const value = color.hex.toLowerCase();
+  if (value.length === 4) {
+    return { name: color.name, hex: `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}` };
+  }
+  return { name: color.name, hex: value };
 }
 
 // ─── Admin: categories ─────────────────────────────────────────────────────
@@ -168,8 +224,8 @@ export async function getAdminProducts(): Promise<AdminProductRecord[]> {
   return repo.listAdminProducts();
 }
 
-export async function getAdminProduct(id: string): Promise<ProductRecord> {
-  const product = await repo.getProductById(id);
+export async function getAdminProduct(id: string): Promise<AdminProductRecord> {
+  const product = await repo.getAdminProductById(id);
   if (!product) throw new AppError('NOT_FOUND', 'Product not found.');
   return product;
 }
@@ -195,7 +251,7 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
   const data = parsed.data as ProductCreateInput;
   await assertValidReferences(data.categories, data.collections);
 
-  const slug = await ensureUniqueProductSlug(slugify(data.name));
+  const slug = await ensureUniqueProductSlug(requireProductSlugBase(data.name));
   return repo.createProduct({
     name: data.name,
     slug,
@@ -209,6 +265,7 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
     featured: data.featured,
     materialInfo: data.materialInfo ?? '',
     manufacturingInfo: data.manufacturingInfo ?? '',
+    color: data.color ? normalizeProductColor(data.color) : null,
     stockQuantity: data.stockQuantity ?? 0,
   });
 }
@@ -230,7 +287,7 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
   const patch: Record<string, unknown> = {};
   if (data.name !== undefined) {
     patch.name = data.name;
-    patch.slug = await ensureUniqueProductSlug(slugify(data.name), id);
+    patch.slug = await ensureUniqueProductSlug(requireProductSlugBase(data.name), id);
   }
   if (data.description !== undefined) patch.description = data.description;
   if (data.price !== undefined) patch.price = data.price;
@@ -242,6 +299,9 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
   if (data.featured !== undefined) patch.featured = data.featured;
   if (data.materialInfo !== undefined) patch.materialInfo = data.materialInfo;
   if (data.manufacturingInfo !== undefined) patch.manufacturingInfo = data.manufacturingInfo;
+  if (data.color !== undefined) {
+    patch.color = data.color ? normalizeProductColor(data.color) : null;
+  }
   if (data.stockQuantity !== undefined) patch.stockQuantity = data.stockQuantity;
 
   const updated = await repo.updateProduct(id, patch);
@@ -287,6 +347,12 @@ export async function getStorefrontCollectionsWithCounts(): Promise<{
   return { collections, counts };
 }
 
+export async function getStorefrontCatalogFromQuery(input: unknown): Promise<StorefrontCatalog> {
+  const parsed = storefrontCatalogQuerySchema.safeParse(input);
+  if (!parsed.success) throw new AppError('VALIDATION_ERROR', formatIssues(parsed.error));
+  return getStorefrontCatalog(toStorefrontFilters(parsed.data));
+}
+
 export async function getStorefrontCatalog(filters: StorefrontCatalogFilters): Promise<StorefrontCatalog> {
   const [categories, collections, categoryCounts, collectionCounts] = await Promise.all([
     repo.listCategories(),
@@ -311,7 +377,7 @@ export async function getStorefrontCatalog(filters: StorefrontCatalogFilters): P
   }
 
   const products = await repo.listProducts({
-    status: 'active',
+    statuses: STOREFRONT_STATUS_VALUES,
     categoryIds,
     collectionIds,
     q: filters.q ? escapeRegExp(filters.q.trim()) : undefined,
@@ -320,12 +386,18 @@ export async function getStorefrontCatalog(filters: StorefrontCatalogFilters): P
     sort: filters.sort,
   });
 
-  return { products, categories, collections, categoryCounts, collectionCounts };
+  return {
+    products: filters.sort === 'discount' ? sortByDiscount(products) : products,
+    categories,
+    collections,
+    categoryCounts,
+    collectionCounts,
+  };
 }
 
 export async function getStorefrontProductBySlug(slug: string): Promise<ProductRecord> {
   const product = await repo.getProductBySlug(slug);
-  if (!product || product.status !== 'active') {
+  if (!product || !isProductVisible(product.status)) {
     throw new AppError('NOT_FOUND', 'Product not found.');
   }
   return product;
@@ -340,7 +412,7 @@ export async function getRelatedProducts(product: ProductRecord, limit = 4): Pro
   }
 
   const related = await repo.listProducts({
-    status: 'active',
+    statuses: STOREFRONT_STATUS_VALUES,
     categoryIds,
     collectionIds,
     excludeId: product.id,

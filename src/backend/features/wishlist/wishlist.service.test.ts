@@ -24,7 +24,7 @@ const removeWishlistSlugMock = vi.mocked(removeWishlistSlug);
 const findActiveProductBySlugMock = vi.mocked(findActiveProductBySlug);
 
 function product(slug: string) {
-  return { slug, name: `Product ${slug}`, price: 100, compareAtPrice: null, image: '', status: 'active' };
+  return { slug, name: `Product ${slug}`, price: 100, compareAtPrice: null, image: '', status: 'published' };
 }
 
 beforeEach(() => {

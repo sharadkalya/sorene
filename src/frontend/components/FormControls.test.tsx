@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Checkbox from './Checkbox';
+import ColorInput from './ColorInput';
 import FileInput from './FileInput';
 import Radio from './Radio';
 import Textarea from './Textarea';
@@ -25,6 +26,10 @@ describe('form controls', () => {
     const checkbox = screen.getByRole('checkbox', { name: /Category/ }) as HTMLInputElement;
     expect(checkbox.className).toContain('checkbox-primary');
     expect(checkbox.className).toContain('checkbox-sm');
+    expect(checkbox.className).toContain('overflow-hidden');
+    const row = checkbox.closest('label');
+    expect(row?.className).toContain('flex');
+    expect(row?.className).toContain('whitespace-normal');
     expect(screen.getByText('3')).toBeTruthy();
 
     fireEvent.click(checkbox);
@@ -42,6 +47,9 @@ describe('form controls', () => {
 
     const second = screen.getByRole('radio', { name: 'Option B' }) as HTMLInputElement;
     expect(second.className).toContain('radio-secondary');
+    const row = second.closest('label');
+    expect(row?.className).toContain('flex');
+    expect(row?.className).toContain('whitespace-normal');
 
     fireEvent.click(second);
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -63,5 +71,15 @@ describe('form controls', () => {
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     expect(fileInput.className).toContain('hidden');
     expect(fileInput.accept).toBe('image/*');
+  });
+
+  it('renders a themed color picker input', () => {
+    render(<ColorInput aria-label="Pick color" size="sm" />);
+
+    const input = screen.getByLabelText('Pick color') as HTMLInputElement;
+    expect(input.type).toBe('color');
+    expect(input.className).toContain('border-base-300');
+    expect(input.className).toContain('h-8');
+    expect(input.className).toContain('w-12');
   });
 });

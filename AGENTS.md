@@ -18,7 +18,7 @@ Detailed background: [`docs/architecture.md`](docs/architecture.md), [`docs/tree
 - **Layering is strict.** UI → route handlers → services → repositories/integrations → infrastructure. Route handlers never touch models/repositories; React components never touch the database or import server-only SDKs/secrets.
 - **Authorization is server-side.** Admin endpoints use `backend/auth/requireAdmin`; admin pages live under `src/app/admin/(protected)/`. Never trust client-supplied identity; fail closed.
 - **Validate untrusted input with Zod** at the API boundary. Return errors via `backend/http.ts#jsonError`; never leak stack traces, DB internals or provider responses.
-- **DaisyUI + theme tokens only.** No hardcoded colours or second component library. Check [`agents/shared-ui-components.md`](agents/shared-ui-components.md) before creating UI components.
+- **DaisyUI + theme tokens only.** New or changed UI uses daisyUI components and semantic theme tokens; no hardcoded colours or second component library. Check [`agents/shared-ui-components.md`](agents/shared-ui-components.md) before creating UI components.
 - **Update docs in the same change** when behaviour a doc describes changes (including `docs/models.md` for model changes).
 - **No em dashes (U+2014).** Write with hyphens, commas, colons or separate sentences in code, comments, docs, UI copy and replies. See [`agents/README.md`](agents/README.md).
 - **Verify** with `yarn typecheck`, `yarn lint`, `yarn test`, `yarn build` and report actual results.

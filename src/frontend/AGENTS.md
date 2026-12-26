@@ -12,6 +12,8 @@ Extends the root `AGENTS.md`. Canonical UI rules live in [`agents/ui.md`](../../
 ## Directory-specific reminders
 
 - Server Components in `src/app` fetch data and pass it down; components here never import `@/backend`, models or secrets.
-- Client components call API routes on user action through the feature's `api.ts`; cookies travel same-origin.
+- New client HTTP calls go through the feature's `api.ts` on user action (existing inline fetches are legacy); cookies travel same-origin.
 - Co-locate component tests (`*.test.tsx`) next to the component.
+- Use shared form controls from `components/`; ESLint rejects raw `input`/`select`/`textarea` and hand-rolled daisyUI `label` rows here. Do not rely on `.label` for row layout (`inline-flex`, `nowrap`).
+- Verify rendered spacing before finishing, especially checkbox/radio layout (stacked, wrapped row, or grid) and field helper/error text (see `agents/ui.md`).
 - Loading, error, empty, and success states must all be handled explicitly. Use stable keys; no `any`.

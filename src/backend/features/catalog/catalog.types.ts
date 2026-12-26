@@ -1,4 +1,7 @@
+import type { ProductStatus } from '@/common/product-status';
+
 /** Shared response contracts for the catalog feature (categories, collections, products). */
+export type { ProductStatus };
 
 export interface CategoryRecord {
   id: string;
@@ -22,7 +25,10 @@ export interface CollectionRecord {
   updatedAt: string;
 }
 
-export type ProductStatus = 'draft' | 'active';
+export interface ProductColor {
+  name: string;
+  hex: string;
+}
 
 export interface ProductRecord {
   id: string;
@@ -38,6 +44,7 @@ export interface ProductRecord {
   featured: boolean;
   materialInfo: string;
   manufacturingInfo: string;
+  color: ProductColor | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,11 +73,14 @@ export interface StorefrontCatalog {
   collectionCounts: Record<string, number>;
 }
 
+export const STOREFRONT_SORTS = ['featured', 'newest', 'price-asc', 'price-desc', 'discount'] as const;
+export type StorefrontSort = (typeof STOREFRONT_SORTS)[number];
+
 export interface StorefrontCatalogFilters {
   categorySlugs?: string[];
   collectionSlugs?: string[];
   q?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: string;
+  sort?: StorefrontSort;
 }

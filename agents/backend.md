@@ -10,7 +10,7 @@ UI → API/app → auth + validation → service → repository/integration → 
 
 - **Route handlers are thin.** Parse/validate input, authenticate/authorize, call one service, map errors to HTTP. No business logic, no direct model or repository access.
 - **Repositories own persistence.** Services own business rules. Integrations own external SDKs.
-- **Features** live in `src/backend/features/<feature>/` and follow the split: `*.types.ts` (contracts), `*.validation.ts` (Zod schemas + `formatIssues`), `*.repository.ts` (all queries/persistence for the feature), `*.service.ts` (business rules/workflows, throws `AppError`).
+- **Features** live in `src/backend/features/<feature>/` and use the applicable files: `*.types.ts` (contracts), `*.validation.ts` (Zod schemas + `formatIssues`), `*.repository.ts` (all queries/persistence for the feature), `*.service.ts` (business rules/workflows, throws `AppError`).
 - Business logic stays independent of Next.js, Mongoose and third-party SDKs where practical, so it is unit-testable without real infrastructure.
 - Don't over-abstract. Add an interface or layer when it earns its keep, not to satisfy a pattern.
 - **Shared code (`src/common`)** is only code safe to import from both server and browser: types, constants, pure helpers. Never import `@/backend` or `@/frontend` from `src/common`.
@@ -21,7 +21,7 @@ UI → API/app → auth + validation → service → repository/integration → 
 - Models live in `backend/integrations/database/models/`. Handlers/services never import models directly.
 - `docs/models.md` is the authoritative field/index/constraint reference. Update it whenever a model changes.
 - Validate at trust boundaries. Never trust the client; reuse the Zod schemas in the backend feature module.
-- Multi-document writes that must stay consistent (for example order + payment + stock) run in a single MongoDB transaction. Do not leave partial state when one write fails.
+- Do not leave partial state when a write fails. Use conditional atomic updates (for example stock decrement) and MongoDB transactions where the deployment supports replica sets; current order placement validates and conditionally decrements stock without requiring a transaction.
 - Read data with explicit queries; avoid N+1 query loops.
 
 ## Errors
@@ -46,11 +46,11 @@ UI → API/app → auth + validation → service → repository/integration → 
 - Services must not import provider SDKs directly.
 - Every outbound call has a timeout. Bound concurrency for fan-out work.
 - No blocking sync work on the request path; keep slow work off the request path where practical.
-- Keep `src/backend` free of React and page concerns. `next/headers` is acceptable only in the auth cookie helpers.
+- Keep `src/backend` free of React and page components. Auth guards may use `next/navigation` redirects, and `next/headers` is acceptable in the auth cookie helpers.
 
 ## Environment & dependencies
 
-- `src/common/env.ts` is the single reader of `process.env`; required config fails fast with a clear message at first use. Do not read `process.env` ad hoc elsewhere.
+- `src/common/env.ts` centralizes environment configuration (lazy getters, fail fast, validation). Add new env reads there; avoid adding ad hoc `process.env` reads elsewhere. Existing direct reads (for example `NODE_ENV`, public client config, build checks) should move there when touched.
 - New env vars must be added to `.env.example` with a placeholder and a one-line description, and documented in `docs/security.md` / `DEPLOYMENT.md` as appropriate.
 - Adding a dependency requires a concrete need. No competing libraries for the same job (already: Zod for validation, Vitest for testing, Resend for email, Mongoose for data access, Redux Toolkit for shared client state, DaisyUI + Tailwind for UI).
 - Node 22+; package manager is Yarn 1 (`yarn.lock`).
@@ -60,5 +60,5 @@ UI → API/app → auth + validation → service → repository/integration → 
 - Tests are mandatory for business logic, validation, auth and error handling. Use Vitest; tests live alongside modules (`*.test.ts`).
 - Mock external boundaries (Mongoose models, Resend, `fetch`); never connect to real services or a real database in unit tests.
 - Cover edge cases (invalid/missing input, wrong-identity access, conflicts, duplicates, provider failures), not just the happy path.
-- Every new or changed route gets a test proving allowed + forbidden; when per-user resources exist, also prove user A cannot read/update/delete user B's resource (404).
+- New or changed protected routes need tests covering allowed and denied access; add tests for public routes where behavior is non-trivial. When per-user resources exist, also prove user A cannot read/update/delete user B's resource (404).
 - Commands: `yarn test`, `yarn test:watch`, `yarn test:coverage`. See `docs/testing.md`.

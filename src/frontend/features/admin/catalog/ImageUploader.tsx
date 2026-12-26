@@ -63,8 +63,8 @@ export default function ImageUploader({ images, onChange, max = 12 }: ImageUploa
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap gap-3 mb-3">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-3">
         {images.map((image) => (
           <div key={image} className="relative">
             <img
@@ -113,8 +113,8 @@ export default function ImageUploader({ images, onChange, max = 12 }: ImageUploa
         onChange={(event) => handleFiles(event.target.files)}
       />
 
-      {error && <p className="text-error text-sm mt-1">{error}</p>}
-      <p className="text-xs text-base-content/50 mt-1">
+      {error && <p className="text-error text-sm">{error}</p>}
+      <p className="text-xs text-base-content/50">
         {images.length}/{max} images · stored in Cloudflare R2
       </p>
     </div>

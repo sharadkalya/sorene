@@ -16,5 +16,5 @@ This is the **server-only** business layer.
 - Handlers never call repositories or models directly - only services.
 - Repository functions `await getMongoConnection()` before querying. See `docs/models.md` for the field/index reference.
 - Keep `auth/` guards as the only place server-side authorization is enforced.
-- Keep this layer free of React and `next/navigation` page concerns; `next/headers` usage is acceptable only in the auth cookie helpers.
+- Keep this layer free of React and page components; auth guards may use `next/navigation` redirects and cookie helpers may use `next/headers`.
 - Add unit tests alongside (`*.test.ts`), especially for services, validation, auth and error handling.

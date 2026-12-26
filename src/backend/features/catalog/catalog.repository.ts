@@ -1,16 +1,23 @@
+import mongoose from 'mongoose';
 import { getMongoConnection } from '@/backend/integrations/database/connection';
+import {
+  LEGACY_PRODUCT_STATUSES,
+  PRODUCT_STATUSES,
+  PURCHASABLE_PRODUCT_STATUSES,
+  VISIBLE_PRODUCT_STATUSES,
+  type ProductStatus,
+} from '@/common/product-status';
 import CategoryModel, { type ICategory } from '@/backend/integrations/database/models/Category';
 import CollectionModel, { type ICollection } from '@/backend/integrations/database/models/Collection';
-import ProductModel, {
-  type IProduct,
-  type ProductStatus,
-} from '@/backend/integrations/database/models/Product';
+import ProductModel, { type IProduct } from '@/backend/integrations/database/models/Product';
 import type {
   ActiveProductRecord,
   AdminProductRecord,
   CategoryRecord,
   CollectionRecord,
+  ProductColor,
   ProductRecord,
+  StorefrontSort,
 } from './catalog.types';
 
 /**
@@ -41,17 +48,27 @@ export interface ProductData {
   featured: boolean;
   materialInfo?: string;
   manufacturingInfo?: string;
+  color?: ProductColor | null;
   stockQuantity?: number;
+}
+
+const VISIBLE_STATUS_VALUES = [...VISIBLE_PRODUCT_STATUSES, ...LEGACY_PRODUCT_STATUSES];
+const PURCHASABLE_STATUS_VALUES = [...PURCHASABLE_PRODUCT_STATUSES, ...LEGACY_PRODUCT_STATUSES];
+
+function normalizeProductStatus(status: string): ProductStatus {
+  if ((LEGACY_PRODUCT_STATUSES as readonly string[]).includes(status)) return 'published';
+  return (PRODUCT_STATUSES as readonly string[]).includes(status) ? (status as ProductStatus) : 'draft';
 }
 
 export interface ProductQuery {
   status?: ProductStatus;
+  statuses?: readonly string[];
   categoryIds?: string[];
   collectionIds?: string[];
   q?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: string;
+  sort?: StorefrontSort;
   excludeId?: string;
   limit?: number;
 }
@@ -98,10 +115,11 @@ function toProductRecord(doc: PopulatedProduct): ProductRecord {
     images: doc.images ?? [],
     categories: (doc.categories ?? []).map(toCategoryRecord),
     collections: (doc.collections ?? []).map(toCollectionRecord),
-    status: doc.status,
+    status: normalizeProductStatus(doc.status),
     featured: doc.featured,
     materialInfo: doc.materialInfo ?? '',
     manufacturingInfo: doc.manufacturingInfo ?? '',
+    color: doc.color ? { name: doc.color.name, hex: doc.color.hex } : null,
     createdAt: doc.createdAt?.toISOString() ?? '',
     updatedAt: doc.updatedAt?.toISOString() ?? '',
   };
@@ -115,13 +133,15 @@ function toAdminProductRecord(doc: PopulatedProduct): AdminProductRecord {
   };
 }
 
-function sortObject(sort?: string): Record<string, 1 | -1> {
+function sortObject(sort?: StorefrontSort): Record<string, 1 | -1> {
   switch (sort) {
     case 'price-asc':
       return { price: 1 };
     case 'price-desc':
       return { price: -1 };
     case 'newest':
+      return { createdAt: -1 };
+    case 'discount':
       return { createdAt: -1 };
     case 'featured':
     default:
@@ -232,6 +252,7 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductRec
   const filter: Record<string, unknown> = {};
 
   if (query.status) filter.status = query.status;
+  else if (query.statuses?.length) filter.status = { $in: [...query.statuses] };
   if (query.categoryIds?.length) filter.categories = { $in: query.categoryIds };
   if (query.collectionIds?.length) filter.collections = { $in: query.collectionIds };
   if (query.excludeId) filter._id = { $ne: query.excludeId };
@@ -256,9 +277,17 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductRec
 }
 
 export async function getProductById(id: string): Promise<ProductRecord | null> {
+  if (!mongoose.isValidObjectId(id)) return null;
   await getMongoConnection();
   const doc = await ProductModel.findById(id).populate('categories collections').exec();
   return doc ? toProductRecord(doc as unknown as PopulatedProduct) : null;
+}
+
+export async function getAdminProductById(id: string): Promise<AdminProductRecord | null> {
+  if (!mongoose.isValidObjectId(id)) return null;
+  await getMongoConnection();
+  const doc = await ProductModel.findById(id).populate('categories collections').exec();
+  return doc ? toAdminProductRecord(doc as unknown as PopulatedProduct) : null;
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductRecord | null> {
@@ -317,11 +346,14 @@ export async function listAdminProducts(): Promise<AdminProductRecord[]> {
   return docs.map((doc) => toAdminProductRecord(doc as unknown as PopulatedProduct));
 }
 
-/** Lean active products by slug, used by order placement to price/stock-check lines. */
+/** Lean purchasable products by slug, used by order placement to price/stock-check lines. */
 export async function getActiveProductsBySlugs(slugs: string[]): Promise<ActiveProductRecord[]> {
   if (slugs.length === 0) return [];
   await getMongoConnection();
-  const docs = await ProductModel.find({ slug: { $in: slugs }, status: 'active' }).exec();
+  const docs = await ProductModel.find({
+    slug: { $in: slugs },
+    status: { $in: PURCHASABLE_STATUS_VALUES },
+  }).exec();
   return docs.map((doc) => ({
     id: doc._id.toString(),
     slug: doc.slug,
@@ -333,13 +365,17 @@ export async function getActiveProductsBySlugs(slugs: string[]): Promise<ActiveP
 }
 
 /**
- * Atomically decrement stock for an active product, failing when it would go
- * negative. Returns true when exactly one product was updated.
+ * Atomically decrement stock for a purchasable product, failing when it would
+ * go negative. Returns true when exactly one product was updated.
  */
 export async function decrementProductStock(slug: string, quantity: number): Promise<boolean> {
   await getMongoConnection();
   const doc = await ProductModel.findOneAndUpdate(
-    { slug, status: 'active', stockQuantity: { $gte: quantity } },
+    {
+      slug,
+      status: { $in: PURCHASABLE_STATUS_VALUES },
+      stockQuantity: { $gte: quantity },
+    },
     { $inc: { stockQuantity: -quantity } },
     { new: true },
   ).exec();
@@ -365,7 +401,7 @@ export async function removeCollectionFromProducts(collectionId: string): Promis
 export async function countActiveProductsByCategory(): Promise<Record<string, number>> {
   await getMongoConnection();
   const rows = await ProductModel.aggregate<{ _id: unknown; count: number }>([
-    { $match: { status: 'active' } },
+    { $match: { status: { $in: VISIBLE_STATUS_VALUES } } },
     { $unwind: '$categories' },
     { $group: { _id: '$categories', count: { $sum: 1 } } },
   ]);
@@ -379,7 +415,7 @@ export async function countActiveProductsByCategory(): Promise<Record<string, nu
 export async function countActiveProductsByCollection(): Promise<Record<string, number>> {
   await getMongoConnection();
   const rows = await ProductModel.aggregate<{ _id: unknown; count: number }>([
-    { $match: { status: 'active' } },
+    { $match: { status: { $in: VISIBLE_STATUS_VALUES } } },
     { $unwind: '$collections' },
     { $group: { _id: '$collections', count: { $sum: 1 } } },
   ]);

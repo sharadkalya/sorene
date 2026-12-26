@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { PRODUCT_STATUSES } from '@/common/product-status';
+import { STOREFRONT_SORTS } from './catalog.types';
 
 /** Zod schemas for catalog inputs, reused at the API boundary. */
 
@@ -31,43 +33,115 @@ export const collectionInputSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+const productNameField = z
+  .string()
+  .trim()
+  .min(1, 'Name is required')
+  .max(160, 'Name cannot exceed 160 characters');
+const productDescriptionField = z.string().trim();
+const productPriceField = z.coerce.number().min(0, 'Price cannot be negative');
+const productCompareAtPriceField = z.coerce
+  .number()
+  .min(0, 'Compare-at price cannot be negative')
+  .nullable();
+const productImagesField = z.array(imageUrl).max(12, 'A product can have at most 12 images');
+const productCategoriesField = z.array(z.string().min(1)).max(30, 'Too many categories');
+const productCollectionsField = z.array(z.string().min(1)).max(30, 'Too many collections');
+const productStatusField = z.enum(PRODUCT_STATUSES);
+const productFeaturedField = z.boolean();
+const productMaterialInfoField = z
+  .string()
+  .trim()
+  .max(500, 'Material info cannot exceed 500 characters');
+const productManufacturingInfoField = z
+  .string()
+  .trim()
+  .max(500, 'Manufacturing info cannot exceed 500 characters');
+const productStockQuantityField = z.coerce
+  .number()
+  .int('Stock quantity must be a whole number')
+  .min(0, 'Stock quantity cannot be negative');
+const productColorField = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Color name is required')
+      .max(60, 'Color name cannot exceed 60 characters'),
+    hex: z
+      .string()
+      .trim()
+      .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Hex code must look like #fff or #ffffff'),
+  })
+  .nullable();
+
 export const productCreateSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(160, 'Name cannot exceed 160 characters'),
-  description: z.string().trim().min(1, 'Description is required'),
-  price: z.coerce.number().min(0, 'Price cannot be negative'),
-  compareAtPrice: z.coerce
-    .number()
-    .min(0, 'Compare-at price cannot be negative')
-    .nullable()
-    .optional(),
-  images: z.array(imageUrl).max(12, 'A product can have at most 12 images').default([]),
-  categories: z.array(z.string().min(1)).max(30, 'Too many categories').default([]),
-  collections: z.array(z.string().min(1)).max(30, 'Too many collections').default([]),
-  status: z.enum(['draft', 'active']).default('draft'),
-  featured: z.boolean().default(false),
-  materialInfo: z
-    .string()
-    .trim()
-    .max(500, 'Material info cannot exceed 500 characters')
-    .optional(),
-  manufacturingInfo: z
-    .string()
-    .trim()
-    .max(500, 'Manufacturing info cannot exceed 500 characters')
-    .optional(),
-  stockQuantity: z.coerce
-    .number()
-    .int('Stock quantity must be a whole number')
-    .min(0, 'Stock quantity cannot be negative')
-    .default(0),
+  name: productNameField,
+  description: productDescriptionField.default(''),
+  price: productPriceField.default(0),
+  compareAtPrice: productCompareAtPriceField.optional(),
+  images: productImagesField.default([]),
+  categories: productCategoriesField.default([]),
+  collections: productCollectionsField.default([]),
+  status: productStatusField.default('draft'),
+  featured: productFeaturedField.default(false),
+  materialInfo: productMaterialInfoField.optional(),
+  manufacturingInfo: productManufacturingInfoField.optional(),
+  color: productColorField.optional(),
+  stockQuantity: productStockQuantityField.default(0),
 });
 
-export const productUpdateSchema = productCreateSchema.partial();
+export const productUpdateSchema = z.object({
+  name: productNameField.optional(),
+  description: productDescriptionField.optional(),
+  price: productPriceField.optional(),
+  compareAtPrice: productCompareAtPriceField.optional(),
+  images: productImagesField.optional(),
+  categories: productCategoriesField.optional(),
+  collections: productCollectionsField.optional(),
+  status: productStatusField.optional(),
+  featured: productFeaturedField.optional(),
+  materialInfo: productMaterialInfoField.optional(),
+  manufacturingInfo: productManufacturingInfoField.optional(),
+  color: productColorField.optional(),
+  stockQuantity: productStockQuantityField.optional(),
+});
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;
 export type CollectionInput = z.infer<typeof collectionInputSchema>;
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
+
+export const storefrontSortSchema = z.enum(STOREFRONT_SORTS);
+
+const slugListField = z.union([z.string(), z.array(z.string())]).optional();
+const optionalPrice = z.preprocess(
+  (value) => (value === '' || value === null ? undefined : value),
+  z.coerce.number().min(0, 'Price cannot be negative').optional(),
+);
+const optionalSort = z.preprocess(
+  (value) => (value === '' || value === null ? undefined : value),
+  storefrontSortSchema.optional(),
+);
+
+export const storefrontCatalogQuerySchema = z
+  .object({
+    category: slugListField,
+    collection: slugListField,
+    q: z.string().trim().max(200, 'Search query is too long').optional(),
+    minPrice: optionalPrice,
+    maxPrice: optionalPrice,
+    sort: optionalSort,
+  })
+  .refine(
+    (data) =>
+      data.minPrice === undefined ||
+      data.maxPrice === undefined ||
+      data.minPrice <= data.maxPrice,
+    { message: 'Minimum price cannot exceed maximum price', path: ['minPrice'] },
+  );
+
+export type StorefrontCatalogQuery = z.infer<typeof storefrontCatalogQuerySchema>;
 
 export function formatIssues(error: z.ZodError): string {
   return error.issues.map((issue) => issue.message).join('; ');

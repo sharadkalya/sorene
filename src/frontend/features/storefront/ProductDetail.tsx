@@ -9,10 +9,15 @@ import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
+import { isProductPurchasable, type ProductStatus } from '@/common/product-status';
 import { useAppDispatch } from '@/frontend/store/hooks';
 import { addItem } from '@/frontend/store/actions/cart.actions';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import {
+  PRODUCT_STATUS_BADGE,
+  PRODUCT_STATUS_LABELS,
+} from '@/frontend/features/catalog/product-status';
 import { useWishlistToggle } from '@/frontend/features/wishlist/useWishlistToggle';
 import ProductCard, { type StorefrontProduct } from './ProductCard';
 import { formatPrice } from './format';
@@ -34,6 +39,8 @@ interface ProductDetailData {
   collections: FacetItem[];
   materialInfo?: string;
   manufacturingInfo?: string;
+  color?: { name: string; hex: string } | null;
+  status?: ProductStatus;
 }
 
 interface ProductDetailProps {
@@ -60,8 +67,11 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
     product.compareAtPrice != null && product.compareAtPrice > product.price
       ? Math.round((1 - product.price / product.compareAtPrice) * 100)
       : null;
+  const purchasable = !product.status || isProductPurchasable(product.status);
+  const statusLabel = product.status ? PRODUCT_STATUS_LABELS[product.status] : '';
 
   const handleAdd = () => {
+    if (!purchasable) return;
     dispatch(
       addItem({
         slug: product.slug,
@@ -123,7 +133,14 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
 
         {/* Info */}
         <div>
-          <h1 className="text-3xl font-semibold">{product.name}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-semibold">{product.name}</h1>
+            {product.status && product.status !== 'published' && (
+              <Badge variant={PRODUCT_STATUS_BADGE[product.status]}>
+                {PRODUCT_STATUS_LABELS[product.status]}
+              </Badge>
+            )}
+          </div>
 
           <div className="flex items-baseline gap-3 mt-3">
             <span className="text-2xl font-semibold">{formatPrice(product.price)}</span>
@@ -136,6 +153,20 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
               </>
             )}
           </div>
+
+          {product.color && (
+            <div className="flex items-center gap-2 mt-4 text-sm">
+              <span className="text-base-content/60">Color</span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-base-300 bg-base-100 px-3 py-1">
+                <span
+                  className="h-4 w-4 rounded-full border border-base-300"
+                  style={{ backgroundColor: product.color.hex }}
+                  aria-hidden="true"
+                />
+                <span className="font-medium">{product.color.name}</span>
+              </span>
+            </div>
+          )}
 
           {(product.categories.length > 0 || product.collections.length > 0) && (
             <div className="flex flex-wrap gap-2 mt-4">
@@ -172,8 +203,8 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
                 +
               </Button>
             </div>
-            <Button onClick={handleAdd} variant="primary" className="flex-1">
-              Add to Cart
+            <Button onClick={handleAdd} variant="primary" className="flex-1" disabled={!purchasable}>
+              {purchasable ? 'Add to Cart' : statusLabel}
             </Button>
             <Button
               onClick={toggle}

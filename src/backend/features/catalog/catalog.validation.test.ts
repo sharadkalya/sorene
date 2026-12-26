@@ -32,6 +32,18 @@ describe('catalog validation', () => {
     }
   });
 
+  it('accepts a minimal draft product with only a name', () => {
+    const result = productCreateSchema.safeParse({ name: 'The Arch Bag' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.description).toBe('');
+      expect(result.data.price).toBe(0);
+      expect(result.data.status).toBe('draft');
+      expect(result.data.categories).toEqual([]);
+      expect(result.data.collections).toEqual([]);
+    }
+  });
+
   it('rejects a negative price', () => {
     const result = productCreateSchema.safeParse({
       name: 'Bag',
@@ -41,9 +53,12 @@ describe('catalog validation', () => {
     expect(result.success).toBe(false);
   });
 
-  it('allows partial updates', () => {
+  it('allows partial updates without injecting create defaults', () => {
     const result = productUpdateSchema.safeParse({ price: 300 });
     expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({ price: 300 });
+    }
   });
 
   it('limits images to 12', () => {
@@ -123,5 +138,46 @@ describe('catalog validation', () => {
       manufacturingInfo: 'x'.repeat(501),
     });
     expect(result.success).toBe(false);
+  });
+
+  it('accepts a named color with a 3 or 6 digit hex code', () => {
+    const short = productCreateSchema.safeParse({
+      name: 'Bag',
+      color: { name: 'Sun bright', hex: '#fff' },
+    });
+    expect(short.success).toBe(true);
+    if (short.success) {
+      expect(short.data.color).toEqual({ name: 'Sun bright', hex: '#fff' });
+    }
+
+    const full = productCreateSchema.safeParse({
+      name: 'Bag',
+      color: { name: 'Sun bright', hex: '#FFFFFF' },
+    });
+    expect(full.success).toBe(true);
+  });
+
+  it('accepts every product status and rejects unknown ones', () => {
+    for (const status of ['draft', 'published', 'out_of_stock', 'coming_soon', 'archived']) {
+      const result = productCreateSchema.safeParse({ name: 'Bag', status });
+      expect(result.success).toBe(true);
+    }
+
+    expect(productCreateSchema.safeParse({ name: 'Bag', status: 'active' }).success).toBe(false);
+    expect(productCreateSchema.safeParse({ name: 'Bag', status: 'unknown' }).success).toBe(false);
+  });
+
+  it('rejects an invalid color hex or missing color name', () => {
+    const badHex = productCreateSchema.safeParse({
+      name: 'Bag',
+      color: { name: 'Sun bright', hex: 'white' },
+    });
+    expect(badHex.success).toBe(false);
+
+    const noName = productCreateSchema.safeParse({
+      name: 'Bag',
+      color: { name: ' ', hex: '#fff' },
+    });
+    expect(noName.success).toBe(false);
   });
 });

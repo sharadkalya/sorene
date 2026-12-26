@@ -49,8 +49,10 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   { label, trailing, color = 'default', size = 'md', className = '', wrapperClassName = '', ...props },
   ref,
 ) {
-  const inputClasses = ['checkbox', COLOR_CLASS[color], SIZE_CLASS[size], className].filter(Boolean).join(' ');
-  const rowClasses = ['label cursor-pointer justify-start gap-3', wrapperClassName]
+  const inputClasses = ['checkbox', 'overflow-hidden', COLOR_CLASS[color], SIZE_CLASS[size], className]
+    .filter(Boolean)
+    .join(' ');
+  const rowClasses = ['label flex cursor-pointer justify-start gap-3 whitespace-normal', wrapperClassName]
     .filter(Boolean)
     .join(' ');
 

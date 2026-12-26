@@ -55,6 +55,7 @@ sorene/
     │       ├── status/r2/route.ts        # Admin R2 health check (upload/delete)
     │       ├── status/whatsapp/route.ts  # Admin WhatsApp test send (hello_world template)
     │       ├── webhooks/whatsapp/route.ts # Meta webhook (verify + signed status updates)
+    │       ├── shop/route.ts             # Public catalog listing: filters + sort (GET/POST)
     │       ├── payments/
     │       │   ├── create-order/route.ts # Customer: create a payment order
     │       │   └── verify/route.ts       # Customer: verify payment signature

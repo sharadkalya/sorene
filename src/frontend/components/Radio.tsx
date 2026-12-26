@@ -58,7 +58,7 @@ const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
   ref,
 ) {
   const inputClasses = ['radio', COLOR_CLASS[color], SIZE_CLASS[size], className].filter(Boolean).join(' ');
-  const rowClasses = ['label cursor-pointer justify-start gap-3', wrapperClassName]
+  const rowClasses = ['label flex cursor-pointer justify-start gap-3 whitespace-normal', wrapperClassName]
     .filter(Boolean)
     .join(' ');
 

@@ -1,6 +1,12 @@
 import mongoose, { Schema, type Types } from 'mongoose';
+import { PRODUCT_STATUSES, type ProductStatus } from '@/common/product-status';
 
-export type ProductStatus = 'draft' | 'active';
+export type { ProductStatus };
+
+export interface IProductColor {
+  name: string;
+  hex: string;
+}
 
 export interface IProduct {
   name: string;
@@ -15,10 +21,19 @@ export interface IProduct {
   featured: boolean;
   materialInfo?: string;
   manufacturingInfo?: string;
+  color?: IProductColor | null;
   stockQuantity?: number;
   createdAt?: Date;
   updatedAt?: Date;
 }
+
+const ProductColorSchema = new Schema<IProductColor>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 60 },
+    hex: { type: String, required: true, trim: true },
+  },
+  { _id: false },
+);
 
 const ProductSchema = new mongoose.Schema<IProduct>(
   {
@@ -37,11 +52,12 @@ const ProductSchema = new mongoose.Schema<IProduct>(
     },
     description: {
       type: String,
-      required: [true, 'Please provide a description'],
+      trim: true,
+      default: '',
     },
     price: {
       type: Number,
-      required: [true, 'Please provide a price'],
+      default: 0,
       min: [0, 'Price cannot be negative'],
     },
     compareAtPrice: {
@@ -63,7 +79,7 @@ const ProductSchema = new mongoose.Schema<IProduct>(
     },
     status: {
       type: String,
-      enum: ['draft', 'active'],
+      enum: [...PRODUCT_STATUSES],
       default: 'draft',
     },
     featured: {
@@ -82,6 +98,10 @@ const ProductSchema = new mongoose.Schema<IProduct>(
       default: '',
       maxlength: [500, 'Manufacturing info cannot exceed 500 characters'],
     },
+    color: {
+      type: ProductColorSchema,
+      default: null,
+    },
     stockQuantity: {
       type: Number,
       default: 0,
@@ -99,6 +119,10 @@ const ProductSchema = new mongoose.Schema<IProduct>(
 
 ProductSchema.index({ slug: 1 });
 ProductSchema.index({ status: 1, featured: -1, createdAt: -1 });
+
+if (process.env.NODE_ENV !== 'production' && mongoose.models.Product) {
+  delete mongoose.models.Product;
+}
 
 export default mongoose.models.Product ||
   mongoose.model<IProduct>('Product', ProductSchema);

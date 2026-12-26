@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCategory, createProduct, getAdminProducts, updateProduct } from './catalog.service';
+import {
+  createCategory,
+  createProduct,
+  getAdminProduct,
+  getAdminProducts,
+  getStorefrontCatalog,
+  getStorefrontCatalogFromQuery,
+  getStorefrontProductBySlug,
+  updateProduct,
+} from './catalog.service';
 import * as repo from './catalog.repository';
 
 vi.mock('./catalog.repository', () => ({
@@ -12,6 +21,7 @@ vi.mock('./catalog.repository', () => ({
   getCategoryById: vi.fn(),
   getCollectionById: vi.fn(),
   getProductById: vi.fn(),
+  getAdminProductById: vi.fn(),
   updateCategory: vi.fn(),
   updateCollection: vi.fn(),
   updateProduct: vi.fn(),
@@ -60,6 +70,7 @@ const productRecord = {
   featured: false,
   materialInfo: '',
   manufacturingInfo: '',
+  color: null,
   stockQuantity: 0,
   createdAt: '',
   updatedAt: '',
@@ -67,6 +78,11 @@ const productRecord = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(repo.listCategories).mockResolvedValue([]);
+  vi.mocked(repo.listCollections).mockResolvedValue([]);
+  vi.mocked(repo.countActiveProductsByCategory).mockResolvedValue({});
+  vi.mocked(repo.countActiveProductsByCollection).mockResolvedValue({});
+  vi.mocked(repo.listProducts).mockResolvedValue([]);
 });
 
 describe('createCategory', () => {
@@ -120,12 +136,41 @@ describe('createProduct', () => {
       price: 240,
       categories: ['cat1'],
       collections: [],
-      status: 'active',
+      status: 'published',
     });
 
     expect(repo.createProduct).toHaveBeenCalledWith(
-      expect.objectContaining({ slug: 'the-arch-bag', status: 'active' }),
+      expect.objectContaining({ slug: 'the-arch-bag', status: 'published' }),
     );
+  });
+
+  it('creates a minimal draft product from the name and taxonomies', async () => {
+    vi.mocked(repo.findExistingCategoryIds).mockResolvedValue(['cat1']);
+    vi.mocked(repo.findExistingCollectionIds).mockResolvedValue([]);
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.createProduct).mockResolvedValue(productRecord);
+
+    await createProduct({ name: 'The Arch Bag', categories: ['cat1'], collections: [] });
+
+    expect(repo.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        slug: 'the-arch-bag',
+        description: '',
+        price: 0,
+        status: 'draft',
+      }),
+    );
+  });
+
+  it('rejects a product name without letters or numbers', async () => {
+    vi.mocked(repo.findExistingCategoryIds).mockResolvedValue([]);
+    vi.mocked(repo.findExistingCollectionIds).mockResolvedValue([]);
+
+    await expect(createProduct({ name: '!!!' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+
+    expect(repo.createProduct).not.toHaveBeenCalled();
   });
 
   it('persists material, manufacturing, and stock fields', async () => {
@@ -153,6 +198,25 @@ describe('createProduct', () => {
       }),
     );
   });
+
+  it('normalizes and persists the product color', async () => {
+    vi.mocked(repo.findExistingCategoryIds).mockResolvedValue([]);
+    vi.mocked(repo.findExistingCollectionIds).mockResolvedValue([]);
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.createProduct).mockResolvedValue({
+      ...productRecord,
+      color: { name: 'Sun bright', hex: '#ffffff' },
+    });
+
+    await createProduct({
+      name: 'The Arch Bag',
+      color: { name: 'Sun bright', hex: '#FFF' },
+    });
+
+    expect(repo.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({ color: { name: 'Sun bright', hex: '#ffffff' } }),
+    );
+  });
 });
 
 describe('updateProduct', () => {
@@ -167,6 +231,30 @@ describe('updateProduct', () => {
       expect.objectContaining({ stockQuantity: 3, materialInfo: 'Canvas' }),
     );
   });
+
+  it('rejects a rename that cannot produce a slug', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+
+    await expect(updateProduct('p1', { name: '!!!' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+
+    expect(repo.updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('normalizes the color on update and clears it when null', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', { color: { name: 'Sun bright', hex: '#FFF' } });
+    expect(repo.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ color: { name: 'Sun bright', hex: '#ffffff' } }),
+    );
+
+    await updateProduct('p1', { color: null });
+    expect(repo.updateProduct).toHaveBeenCalledWith('p1', expect.objectContaining({ color: null }));
+  });
 });
 
 describe('getAdminProducts', () => {
@@ -177,5 +265,137 @@ describe('getAdminProducts', () => {
 
     expect(repo.listAdminProducts).toHaveBeenCalled();
     expect(products[0].stockQuantity).toBe(7);
+  });
+});
+
+describe('getAdminProduct', () => {
+  it('returns the admin product including its stock quantity', async () => {
+    vi.mocked(repo.getAdminProductById).mockResolvedValue({ ...productRecord, stockQuantity: 4 });
+
+    const product = await getAdminProduct('p1');
+
+    expect(repo.getAdminProductById).toHaveBeenCalledWith('p1');
+    expect(product.stockQuantity).toBe(4);
+  });
+
+  it('throws NOT_FOUND when the product does not exist', async () => {
+    vi.mocked(repo.getAdminProductById).mockResolvedValue(null);
+
+    await expect(getAdminProduct('missing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('getStorefrontCatalogFromQuery', () => {
+  it('validates and forwards parsed filters to the catalog query', async () => {
+    vi.mocked(repo.findCategoriesBySlugs).mockResolvedValue([categoryRecord]);
+    vi.mocked(repo.findCollectionsBySlugs).mockResolvedValue([categoryRecord]);
+
+    const result = await getStorefrontCatalogFromQuery({
+      category: 'tote-bags, shoulder-bags',
+      collection: ['summer'],
+      q: ' bag ',
+      minPrice: '100',
+      maxPrice: '500',
+      sort: 'price-asc',
+    });
+
+    expect(repo.findCategoriesBySlugs).toHaveBeenCalledWith(['tote-bags', 'shoulder-bags']);
+    expect(repo.findCollectionsBySlugs).toHaveBeenCalledWith(['summer']);
+    expect(repo.listProducts).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statuses: expect.arrayContaining(['published', 'out_of_stock', 'coming_soon']),
+        categoryIds: ['c1'],
+        collectionIds: ['c1'],
+        q: 'bag',
+        minPrice: 100,
+        maxPrice: 500,
+        sort: 'price-asc',
+      }),
+    );
+    expect(result.products).toEqual([]);
+  });
+
+  it('rejects an invalid sort', async () => {
+    await expect(getStorefrontCatalogFromQuery({ sort: 'popular' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+    expect(repo.listProducts).not.toHaveBeenCalled();
+  });
+
+  it('rejects a negative or inverted price range', async () => {
+    await expect(
+      getStorefrontCatalogFromQuery({ minPrice: '600', maxPrice: '500' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    await expect(getStorefrontCatalogFromQuery({ minPrice: '-1' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+    expect(repo.listProducts).not.toHaveBeenCalled();
+  });
+});
+
+describe('getStorefrontProductBySlug', () => {
+  it('returns visible products including out of stock and coming soon', async () => {
+    vi.mocked(repo.getProductBySlug).mockResolvedValue({
+      ...productRecord,
+      status: 'out_of_stock',
+    });
+
+    await expect(getStorefrontProductBySlug('the-arch-bag')).resolves.toMatchObject({
+      status: 'out_of_stock',
+    });
+
+    vi.mocked(repo.getProductBySlug).mockResolvedValue({
+      ...productRecord,
+      status: 'coming_soon',
+    });
+    await expect(getStorefrontProductBySlug('the-arch-bag')).resolves.toMatchObject({
+      status: 'coming_soon',
+    });
+  });
+
+  it('hides draft and archived products from shoppers', async () => {
+    vi.mocked(repo.getProductBySlug).mockResolvedValue({ ...productRecord, status: 'draft' });
+    await expect(getStorefrontProductBySlug('the-arch-bag')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+
+    vi.mocked(repo.getProductBySlug).mockResolvedValue({ ...productRecord, status: 'archived' });
+    await expect(getStorefrontProductBySlug('the-arch-bag')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+});
+
+describe('getStorefrontCatalog', () => {
+  it('sorts discount results by highest discount percentage first', async () => {
+    const noDiscount = {
+      ...productRecord,
+      id: 'p3',
+      slug: 'no-discount',
+      price: 80,
+      compareAtPrice: null,
+      createdAt: '2026-01-03T00:00:00.000Z',
+    };
+    const lowDiscount = {
+      ...productRecord,
+      id: 'p1',
+      slug: 'low-discount',
+      price: 90,
+      compareAtPrice: 100,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const highDiscount = {
+      ...productRecord,
+      id: 'p2',
+      slug: 'high-discount',
+      price: 60,
+      compareAtPrice: 100,
+      createdAt: '2025-12-01T00:00:00.000Z',
+    };
+    vi.mocked(repo.listProducts).mockResolvedValue([noDiscount, lowDiscount, highDiscount]);
+
+    const result = await getStorefrontCatalog({ sort: 'discount' });
+
+    expect(result.products.map((product) => product.id)).toEqual(['p2', 'p1', 'p3']);
   });
 });

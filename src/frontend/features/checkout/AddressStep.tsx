@@ -178,8 +178,7 @@ export default function AddressStep({
               key={address.id}
               name="delivery-address"
               color="primary"
-              className="mt-1"
-              wrapperClassName="flex items-start gap-3 whitespace-normal rounded-box border border-base-300 p-4 cursor-pointer hover:border-primary text-base-content"
+              wrapperClassName="items-start rounded-box border border-base-300 p-4 cursor-pointer hover:border-primary text-base-content"
               labelClassName="text-sm leading-relaxed"
               label={formatAddress(address)}
               checked={selectedAddressId === address.id}
