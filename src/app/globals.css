@@ -46,6 +46,31 @@
   }
 }
 
+/* Map yet-another-react-lightbox variables onto semantic theme tokens so the
+   fullscreen viewer and its overlay controls follow the active theme. */
+.yarl__portal {
+  --yarl__color_backdrop: var(--color-base-100);
+  --yarl__container_background_color: var(--color-base-100);
+  --yarl__color_button: var(--color-base-content);
+  --yarl__color_button_active: var(--color-primary);
+  --yarl__color_button_disabled: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+  --yarl__button_filter: none;
+  --yarl__slide_icon_loading_color: var(--color-base-content);
+  --yarl__slide_icon_error_color: var(--color-error);
+  --yarl__thumbnails_container_background_color: var(--color-base-100);
+  --yarl__thumbnails_thumbnail_background: var(--color-base-200);
+  --yarl__thumbnails_thumbnail_border_color: var(--color-base-300);
+  --yarl__thumbnails_thumbnail_active_border_color: var(--color-primary);
+  --yarl__thumbnails_thumbnail_focus_box_shadow: var(--color-base-100) 0 0 0 2px,
+    var(--color-primary) 0 0 0 4px;
+  --yarl__thumbnails_thumbnail_icon_color: var(--color-base-content);
+  --yarl__thumbnails_thumbnail_icon_filter: none;
+}
+
+.yarl__fullscreen {
+  background-color: var(--yarl__container_background_color);
+}
+
 /* Hide the native clear button on search inputs - we render our own. */
 input[type='search']::-webkit-search-cancel-button,
 input[type='search']::-webkit-search-decoration {

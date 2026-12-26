@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import Link from 'next/link';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
@@ -48,12 +48,26 @@ interface ProductDetailProps {
   related: StorefrontProduct[];
 }
 
+interface LightboxZoomRef {
+  zoom: number;
+  minZoom: number;
+  maxZoom: number;
+  offsetX: number;
+  offsetY: number;
+  disabled: boolean;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  changeZoom: (targetZoom: number, rapid?: boolean, dx?: number, dy?: number) => void;
+}
+
 /** Product detail page with a zoomable lightbox gallery and add-to-cart. */
 export default function ProductDetail({ product, related }: ProductDetailProps) {
   const dispatch = useAppDispatch();
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const zoomRef = useRef<LightboxZoomRef | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const { wishlisted, toggle, busy } = useWishlistToggle({
     slug: product.slug,
     name: product.name,
@@ -69,6 +83,41 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
       : null;
   const purchasable = !product.status || isProductPurchasable(product.status);
   const statusLabel = product.status ? PRODUCT_STATUS_LABELS[product.status] : '';
+
+  const handleImagePointerDown = (event: ReactPointerEvent<HTMLImageElement>) => {
+    if (event.isPrimary === false) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const zoom = zoomRef.current;
+    if (!zoom || zoom.disabled) return;
+
+    const delay = event.pointerType === 'touch' ? 300 : 500;
+    const last = lastTapRef.current;
+    const isDoubleTap =
+      last !== null &&
+      event.timeStamp - last.time < delay &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) < 30;
+
+    if (!isDoubleTap) {
+      lastTapRef.current = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+      return;
+    }
+
+    lastTapRef.current = null;
+
+    if (zoom.zoom > 1) {
+      zoom.changeZoom(zoom.minZoom, false);
+      return;
+    }
+
+    const targetZoom = Math.min(zoom.maxZoom, zoom.zoom * 2);
+    if (targetZoom <= zoom.zoom) return;
+
+    const container = event.currentTarget.closest<HTMLElement>('.yarl__container');
+    const rect = container?.getBoundingClientRect();
+    const dx = rect ? event.clientX - rect.left - rect.width / 2 : 0;
+    const dy = rect ? event.clientY - rect.top - rect.height / 2 : 0;
+    zoom.changeZoom(targetZoom, false, dx, dy);
+  };
 
   const handleAdd = () => {
     if (!purchasable) return;
@@ -276,6 +325,8 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
         index={activeIndex}
         slides={slides}
         plugins={[Zoom, Thumbnails, Fullscreen]}
+        zoom={{ ref: zoomRef, maxZoomPixelRatio: 2, doubleClickDelay: 0, doubleTapDelay: 0 }}
+        carousel={{ imageProps: { onPointerDown: handleImagePointerDown } }}
       />
     </div>
   );
