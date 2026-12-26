@@ -48,6 +48,7 @@ sorene/
     │   │       ├── layout.tsx    # requireAdminPage() guard + AdminShell
     │   │       ├── page.tsx      # Server: getTheme → AdminDashboard
     │   │       ├── subscribers/page.tsx  # Server: getSubscribers → table
+    │   │       ├── maintenance/page.tsx  # Manual orphaned image cleanup
     │   │       └── catalog/      # Categories/collections/products CRUD
     │   └── api/
     │       ├── stay-tuned/route.ts       # Public interest form
@@ -64,6 +65,7 @@ sorene/
     │           ├── logout/route.ts
     │           ├── subscribers/route.ts  # requireAdminApi guard
     │           ├── media/route.ts        # Admin multi-image upload → R2
+    │           ├── maintenance/cleanup-images/route.ts # Admin orphaned image cleanup
     │           └── catalog/              # Admin catalog CRUD (categories/collections/products)
     ├── backend/                  # Business + data + integrations (server-only)
     │   ├── auth/                 # token, session, credentials, requireAdmin, rate-limit
@@ -73,6 +75,7 @@ sorene/
     │   │   ├── subscribers/      # types, validation, repository, service
     │   │   ├── settings/         # validation, repository, service
     │   │   ├── catalog/          # types, validation, repository, service, slug
+    │   │   ├── maintenance/      # referenced image lookup + orphaned R2 cleanup
     │   │   ├── payments/         # types, validation, repository, service (payment order + verify)
     │   │   └── whatsapp/         # types, validation, service (test send, webhook)
     │   └── integrations/
@@ -84,7 +87,7 @@ sorene/
     │       ├── whatsapp/         # Cloud API client + webhook signature check
     │       └── storage/
     │           ├── r2-client.ts          # S3 client for Cloudflare R2
-    │           └── r2-storage.ts         # Put/Delete/upload + health check
+    │           └── r2-storage.ts         # Put/Delete/list/batch-delete/upload + health check
     ├── common/
     │   ├── env.ts                # Typed env access, fail-fast
     │   └── themes.ts             # Single source of truth for themes

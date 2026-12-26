@@ -1,4 +1,9 @@
-import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
 import { randomUUID } from 'node:crypto';
 import { getR2BucketName, getR2PublicUrl } from '@/common/env';
 import { AppError } from '@/backend/errors';
@@ -71,6 +76,66 @@ export async function uploadImage(opts: {
   );
 
   return { key, url: buildPublicUrl(key) };
+}
+
+/** Every object key currently stored in the configured bucket. */
+export async function listObjectKeys(): Promise<string[]> {
+  const bucket = getR2BucketName();
+  const client = getR2Client();
+  const keys: string[] = [];
+  let continuationToken: string | undefined;
+
+  do {
+    const response = await client.send(
+      new ListObjectsV2Command({
+        Bucket: bucket,
+        ContinuationToken: continuationToken,
+      }),
+    );
+    for (const item of response.Contents ?? []) {
+      if (item.Key) keys.push(item.Key);
+    }
+    continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  return keys;
+}
+
+export interface DeleteObjectKeysResult {
+  deleted: number;
+  failed: number;
+}
+
+const DELETE_BATCH_SIZE = 1000;
+
+/** Delete object keys in batches, counting per-object failures instead of throwing. */
+export async function deleteObjectKeys(keys: string[]): Promise<DeleteObjectKeysResult> {
+  if (keys.length === 0) return { deleted: 0, failed: 0 };
+
+  const bucket = getR2BucketName();
+  const client = getR2Client();
+  let deleted = 0;
+  let failed = 0;
+
+  for (let index = 0; index < keys.length; index += DELETE_BATCH_SIZE) {
+    const batch = keys.slice(index, index + DELETE_BATCH_SIZE);
+    try {
+      const response = await client.send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: batch.map((Key) => ({ Key })) },
+        }),
+      );
+      const batchFailed = response.Errors?.length ?? 0;
+      failed += batchFailed;
+      deleted += batch.length - batchFailed;
+    } catch (error) {
+      console.error(`Failed to delete ${batch.length} R2 objects:`, error);
+      failed += batch.length;
+    }
+  }
+
+  return { deleted, failed };
 }
 
 /**

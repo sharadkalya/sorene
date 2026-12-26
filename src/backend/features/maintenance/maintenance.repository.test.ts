@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/backend/integrations/database/connection', () => ({
+  getMongoConnection: vi.fn(),
+}));
+
+vi.mock('@/backend/integrations/database/models/BlogPost', () => ({
+  default: { find: vi.fn() },
+}));
+
+vi.mock('@/backend/integrations/database/models/Category', () => ({
+  default: { find: vi.fn() },
+}));
+
+vi.mock('@/backend/integrations/database/models/Collection', () => ({
+  default: { find: vi.fn() },
+}));
+
+vi.mock('@/backend/integrations/database/models/Customer', () => ({
+  default: { find: vi.fn() },
+}));
+
+vi.mock('@/backend/integrations/database/models/Order', () => ({
+  default: { find: vi.fn() },
+}));
+
+vi.mock('@/backend/integrations/database/models/Product', () => ({
+  default: { find: vi.fn() },
+}));
+
+import { getMongoConnection } from '@/backend/integrations/database/connection';
+import BlogPostModel from '@/backend/integrations/database/models/BlogPost';
+import CategoryModel from '@/backend/integrations/database/models/Category';
+import CollectionModel from '@/backend/integrations/database/models/Collection';
+import CustomerModel from '@/backend/integrations/database/models/Customer';
+import OrderModel from '@/backend/integrations/database/models/Order';
+import ProductModel from '@/backend/integrations/database/models/Product';
+import { listReferencedImageUrls } from './maintenance.repository';
+
+function mockQuery(docs: unknown[]) {
+  return {
+    select: () => ({
+      exec: vi.fn().mockResolvedValue(docs),
+    }),
+  } as never;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(ProductModel.find).mockReturnValue(mockQuery([{ images: [] }]));
+  vi.mocked(CategoryModel.find).mockReturnValue(mockQuery([]));
+  vi.mocked(CollectionModel.find).mockReturnValue(mockQuery([]));
+  vi.mocked(BlogPostModel.find).mockReturnValue(mockQuery([]));
+  vi.mocked(CustomerModel.find).mockReturnValue(mockQuery([]));
+  vi.mocked(OrderModel.find).mockReturnValue(mockQuery([]));
+});
+
+describe('listReferencedImageUrls', () => {
+  it('collects image urls from every model including order snapshots', async () => {
+    vi.mocked(ProductModel.find).mockReturnValue(
+      mockQuery([
+        { images: ['https://cdn.example.com/catalog/a.jpg', ''] },
+        { images: ['https://cdn.example.com/catalog/a.jpg', 'https://cdn.example.com/catalog/b.jpg'] },
+      ]),
+    );
+    vi.mocked(CategoryModel.find).mockReturnValue(
+      mockQuery([{ imageUrl: 'https://cdn.example.com/category.jpg' }]),
+    );
+    vi.mocked(CollectionModel.find).mockReturnValue(
+      mockQuery([{ imageUrl: 'https://cdn.example.com/collection.jpg' }]),
+    );
+    vi.mocked(BlogPostModel.find).mockReturnValue(
+      mockQuery([{ coverImageUrl: 'https://cdn.example.com/blog.jpg' }]),
+    );
+    vi.mocked(CustomerModel.find).mockReturnValue(
+      mockQuery([{ profilePicUrl: 'https://cdn.example.com/avatar.jpg' }]),
+    );
+    vi.mocked(OrderModel.find).mockReturnValue(
+      mockQuery([
+        { items: [{ image: 'https://cdn.example.com/order-a.jpg' }, { image: '' }] },
+        { items: [{ image: 'https://cdn.example.com/catalog/a.jpg' }] },
+      ]),
+    );
+
+    const urls = await listReferencedImageUrls();
+
+    expect(getMongoConnection).toHaveBeenCalledTimes(1);
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        'https://cdn.example.com/catalog/a.jpg',
+        'https://cdn.example.com/catalog/b.jpg',
+        'https://cdn.example.com/category.jpg',
+        'https://cdn.example.com/collection.jpg',
+        'https://cdn.example.com/blog.jpg',
+        'https://cdn.example.com/avatar.jpg',
+        'https://cdn.example.com/order-a.jpg',
+      ]),
+    );
+    expect(urls).toHaveLength(7);
+  });
+});

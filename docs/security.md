@@ -41,6 +41,7 @@ its own identity.
 
 - Product media is stored in Cloudflare R2 via the S3-compatible API; the client lives in `backend/integrations/storage/` and all credentials stay server-side.
 - `GET /api/status/r2` (admin-only) uploads and deletes a test object to verify configuration.
+- `POST /api/admin/maintenance/cleanup-images` (admin-only) deletes bucket objects not referenced by any product, category, collection, blog cover, customer avatar, or order snapshot.
 - For browser uploads, generate presigned URLs server-side; validate file type/size/ownership server-side; never let clients choose arbitrary object keys.
 - Separate public product media from private customer/admin files; the public media base URL (`R2_PUBLIC_URL`) is configurable per environment.
 
@@ -84,6 +85,7 @@ its own identity.
 | `POST /api/customer/otp/verify` | public (rate-limited + attempt-limited) |
 | `DELETE /api/customer/session` | none (clears cookie) |
 | `GET /api/status/whatsapp` | Admin session (+ rate limit) |
+| `POST /api/admin/maintenance/cleanup-images` | Admin session |
 | `GET`/`POST /api/webhooks/whatsapp` | public; verify token (GET) / Meta HMAC signature (POST) |
 | `GET /api/customer/me` | Customer session |
 | `POST /api/customer/addresses` | Customer session |

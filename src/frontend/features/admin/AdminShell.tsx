@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { href: '/admin/catalog/collections', label: 'Collections' },
   { href: '/admin/blog', label: 'Blog' },
   { href: '/admin/subscribers', label: 'Subscribers' },
+  { href: '/admin/maintenance', label: 'Maintenance' },
 ];
 
 /**
