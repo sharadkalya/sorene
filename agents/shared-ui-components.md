@@ -57,6 +57,8 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 | `TextInput` | Shared text/email/password/number input; `input` + size + full width, forwardRef. |
 | `Textarea` | Shared multiline input; `textarea` + size + full width, forwardRef. |
 | `Select` | Shared select; `select` + size, forwardRef. |
+| `RangeInput` | Shared single-thumb range slider; daisyUI `range` with typed `color` / `size`, full width, forwardRef. |
+| `RangeSlider` | Dual-thumb range slider built from overlaid `RangeInput`s on one shared track; typed `color` / `size`, min/max labels and clamping. |
 | `ColorInput` | Native color picker input (`type="color"`) with typed `size` and theme-token styling. |
 | `Checkbox` | Labeled block-level checkbox row (`flex`, wrapping) with typed `color` / `size` and optional `trailing` content. |
 | `Radio` | Labeled block-level radio option row (`flex`, wrapping) with typed `color` / `size`; `wrapperClassName` / `labelClassName` for custom option layouts. |
@@ -98,8 +100,8 @@ Build these when a feature needs them; replace duplicated inline markup as you t
 
 ### Form controls
 
-- Match DaisyUI v5 class names (`input`, `select`, `textarea`, `checkbox`, `radio`, `toggle`) and the repo's default label-above-control pattern; inline or grid arrangements are valid when they stay readable and spaced.
-- Use the shared control components rather than raw tags: `TextInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `FileInput`.
+- Match DaisyUI v5 class names (`input`, `select`, `textarea`, `range`, `checkbox`, `radio`, `toggle`) and the repo's default label-above-control pattern; inline or grid arrangements are valid when they stay readable and spaced.
+- Use the shared control components rather than raw tags: `TextInput`, `Textarea`, `Select`, `RangeInput`, `RangeSlider`, `Checkbox`, `Radio`, `Switch`, `FileInput`.
 - `Checkbox` / `Radio` rows must stay block-level (`flex`) and wrap long labels (`whitespace-normal`). Let the parent choose the layout: `flex flex-col`, `grid`, or wrapped flex rows, with spacing from parent `gap-*`. Keep the checkbox input clipped (`overflow-hidden`) so its rotated daisyUI pseudo-element does not create phantom overflow in scrollable filter lists.
 - Support `disabled`, `required`, error styling and refs where applicable.
 - Do not embed validation rules; validation belongs in the feature's Zod schema.

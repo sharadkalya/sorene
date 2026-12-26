@@ -1,6 +1,10 @@
 import { getStorefrontCatalog } from '@/backend/features/catalog/catalog.service';
 import { storefrontSortSchema } from '@/backend/features/catalog/catalog.validation';
 import type { StorefrontCatalogFilters } from '@/backend/features/catalog/catalog.types';
+import {
+  STOREFRONT_PRICE_FILTER_MAX,
+  STOREFRONT_PRICE_FILTER_MIN,
+} from '@/common/storefront';
 
 /**
  * Server-side helpers shared by the storefront listing pages. Not a route
@@ -23,7 +27,11 @@ function asPrice(value: string | string[] | undefined): number | undefined {
   const raw = asString(value);
   if (!raw) return undefined;
   const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+  if (!Number.isFinite(parsed)) return undefined;
+  return Math.min(
+    STOREFRONT_PRICE_FILTER_MAX,
+    Math.max(STOREFRONT_PRICE_FILTER_MIN, parsed),
+  );
 }
 
 export function buildFilters(

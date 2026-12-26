@@ -74,7 +74,14 @@ export interface StorefrontCatalog {
   collectionCounts: Record<string, number>;
 }
 
-export const STOREFRONT_SORTS = ['featured', 'newest', 'price-asc', 'price-desc', 'discount'] as const;
+export const STOREFRONT_SORTS = [
+  'relevance',
+  'featured',
+  'newest',
+  'price-asc',
+  'price-desc',
+  'discount',
+] as const;
 export type StorefrontSort = (typeof STOREFRONT_SORTS)[number];
 
 export interface StorefrontCatalogFilters {

@@ -69,6 +69,7 @@ export interface ProductQuery {
   q?: string;
   minPrice?: number;
   maxPrice?: number;
+  featured?: boolean;
   sort?: StorefrontSort;
   excludeId?: string;
   limit?: number;
@@ -135,7 +136,7 @@ function toAdminProductRecord(doc: PopulatedProduct): AdminProductRecord {
   };
 }
 
-function sortObject(sort?: StorefrontSort): Record<string, 1 | -1> {
+function sortObject(sort?: StorefrontSort): Record<string, 1 | -1> | undefined {
   switch (sort) {
     case 'price-asc':
       return { price: 1 };
@@ -146,8 +147,10 @@ function sortObject(sort?: StorefrontSort): Record<string, 1 | -1> {
     case 'discount':
       return { createdAt: -1 };
     case 'featured':
-    default:
       return { featured: -1, createdAt: -1 };
+    case 'relevance':
+    default:
+      return undefined;
   }
 }
 
@@ -257,6 +260,7 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductRec
   else if (query.statuses?.length) filter.status = { $in: [...query.statuses] };
   if (query.categoryIds?.length) filter.categories = { $in: query.categoryIds };
   if (query.collectionIds?.length) filter.collections = { $in: query.collectionIds };
+  if (query.featured !== undefined) filter.featured = query.featured;
   if (query.excludeId) filter._id = { $ne: query.excludeId };
   if (query.q) {
     filter.$or = [
@@ -271,7 +275,9 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductRec
     filter.price = priceFilter;
   }
 
-  let findQuery = ProductModel.find(filter).populate('categories collections').sort(sortObject(query.sort));
+  const sort = sortObject(query.sort);
+  let findQuery = ProductModel.find(filter).populate('categories collections');
+  if (sort) findQuery = findQuery.sort(sort);
   if (query.limit !== undefined) findQuery = findQuery.limit(query.limit);
 
   const docs = await findQuery.exec();

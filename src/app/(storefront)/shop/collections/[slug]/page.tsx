@@ -27,7 +27,7 @@ export default async function CollectionListingPage({
       selectedCategorySlugs={filters.categorySlugs ?? []}
       selectedCollectionSlugs={[]}
       q={filters.q ?? ''}
-      sort={filters.sort ?? 'featured'}
+      sort={filters.sort ?? 'relevance'}
       minPrice={filters.minPrice}
       maxPrice={filters.maxPrice}
       lockedCollectionSlug={slug}

@@ -31,6 +31,7 @@ const eslintConfig = defineConfig([
       "src/frontend/components/ColorInput.tsx",
       "src/frontend/components/FileInput.tsx",
       "src/frontend/components/Radio.tsx",
+      "src/frontend/components/RangeInput.tsx",
       "src/frontend/components/Select.tsx",
       "src/frontend/components/Switch.tsx",
       "src/frontend/components/Textarea.tsx",

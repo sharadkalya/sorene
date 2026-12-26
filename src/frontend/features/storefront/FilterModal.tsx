@@ -3,7 +3,22 @@
 import { useEffect, useState } from 'react';
 import Button from '@/frontend/components/Button';
 import Checkbox from '@/frontend/components/Checkbox';
-import TextInput from '@/frontend/components/TextInput';
+import RangeSlider from '@/frontend/components/RangeSlider';
+import {
+  STOREFRONT_PRICE_FILTER_MAX,
+  STOREFRONT_PRICE_FILTER_MIN,
+} from '@/common/storefront';
+
+function clampPrice(value: number): number {
+  return Math.min(
+    STOREFRONT_PRICE_FILTER_MAX,
+    Math.max(STOREFRONT_PRICE_FILTER_MIN, value),
+  );
+}
+
+function formatPriceLabel(value: number): string {
+  return `₹${value.toLocaleString('en-IN')}`;
+}
 
 export interface FilterFacet {
   id: string;
@@ -89,8 +104,13 @@ export default function FilterModal({
 }: FilterModalProps) {
   const [selectedCategories, setSelectedCategories] = useState(selectedCategorySlugs);
   const [selectedCollections, setSelectedCollections] = useState(selectedCollectionSlugs);
-  const [minPriceDraft, setMinPriceDraft] = useState(minPrice !== undefined ? String(minPrice) : '');
-  const [maxPriceDraft, setMaxPriceDraft] = useState(maxPrice !== undefined ? String(maxPrice) : '');
+  const initialMinPrice = clampPrice(minPrice ?? STOREFRONT_PRICE_FILTER_MIN);
+  const initialMaxPrice = Math.max(
+    initialMinPrice,
+    clampPrice(maxPrice ?? STOREFRONT_PRICE_FILTER_MAX),
+  );
+  const [minPriceValue, setMinPriceValue] = useState(initialMinPrice);
+  const [maxPriceValue, setMaxPriceValue] = useState(initialMaxPrice);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -100,25 +120,26 @@ export default function FilterModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
+  const hasPriceDraft =
+    minPriceValue > STOREFRONT_PRICE_FILTER_MIN ||
+    maxPriceValue < STOREFRONT_PRICE_FILTER_MAX;
+
   const hasDraft =
-    selectedCategories.length > 0 ||
-    selectedCollections.length > 0 ||
-    minPriceDraft.trim() !== '' ||
-    maxPriceDraft.trim() !== '';
+    selectedCategories.length > 0 || selectedCollections.length > 0 || hasPriceDraft;
 
   const resetDraft = () => {
     setSelectedCategories([]);
     setSelectedCollections([]);
-    setMinPriceDraft('');
-    setMaxPriceDraft('');
+    setMinPriceValue(STOREFRONT_PRICE_FILTER_MIN);
+    setMaxPriceValue(STOREFRONT_PRICE_FILTER_MAX);
   };
 
   const apply = () => {
     onApply({
       categories: selectedCategories,
       collections: selectedCollections,
-      minPrice: minPriceDraft.trim(),
-      maxPrice: maxPriceDraft.trim(),
+      minPrice: String(minPriceValue),
+      maxPrice: String(maxPriceValue),
     });
   };
 
@@ -161,29 +182,27 @@ export default function FilterModal({
           )}
 
           <section className="flex flex-col gap-2">
-            <h3 className="font-semibold">Price</h3>
-            <div className="flex gap-3">
-              <TextInput
-                size="sm"
-                type="number"
-                min="0"
-                step="1"
-                value={minPriceDraft}
-                onChange={(event) => setMinPriceDraft(event.target.value)}
-                placeholder="Min"
-                aria-label="Minimum price"
-              />
-              <TextInput
-                size="sm"
-                type="number"
-                min="0"
-                step="1"
-                value={maxPriceDraft}
-                onChange={(event) => setMaxPriceDraft(event.target.value)}
-                placeholder="Max"
-                aria-label="Maximum price"
-              />
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold">Price</h3>
+              <span className="text-sm text-base-content/70">
+                {formatPriceLabel(minPriceValue)} – {formatPriceLabel(maxPriceValue)}
+              </span>
             </div>
+            <RangeSlider
+              min={STOREFRONT_PRICE_FILTER_MIN}
+              max={STOREFRONT_PRICE_FILTER_MAX}
+              step={1}
+              value={[minPriceValue, maxPriceValue]}
+              onChange={([min, max]) => {
+                setMinPriceValue(min);
+                setMaxPriceValue(max);
+              }}
+              minLabel="Minimum price"
+              maxLabel="Maximum price"
+              color="primary"
+              size="sm"
+              formatValue={formatPriceLabel}
+            />
           </section>
         </div>
 

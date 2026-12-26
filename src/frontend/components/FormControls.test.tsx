@@ -5,6 +5,8 @@ import Checkbox from './Checkbox';
 import ColorInput from './ColorInput';
 import FileInput from './FileInput';
 import Radio from './Radio';
+import RangeInput from './RangeInput';
+import RangeSlider from './RangeSlider';
 import Textarea from './Textarea';
 
 afterEach(cleanup);
@@ -81,5 +83,67 @@ describe('form controls', () => {
     expect(input.className).toContain('border-base-300');
     expect(input.className).toContain('h-8');
     expect(input.className).toContain('w-12');
+  });
+
+  it('renders a range slider with daisyUI colour and size classes', () => {
+    const onChange = vi.fn();
+    render(
+      <RangeInput
+        aria-label="Price"
+        color="primary"
+        size="sm"
+        min={100}
+        max={100000}
+        value={500}
+        onChange={onChange}
+      />,
+    );
+
+    const input = screen.getByLabelText('Price') as HTMLInputElement;
+    expect(input.type).toBe('range');
+    expect(input.className).toContain('range');
+    expect(input.className).toContain('range-primary');
+    expect(input.className).toContain('range-sm');
+    expect(input.className).toContain('w-full');
+    expect(input.min).toBe('100');
+    expect(input.max).toBe('100000');
+
+    fireEvent.change(input, { target: { value: '1000' } });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders a dual-thumb range slider with clamped overlapping values', () => {
+    const onChange = vi.fn();
+    render(
+      <RangeSlider
+        min={100}
+        max={1000}
+        value={[200, 800]}
+        onChange={onChange}
+        minLabel="Minimum price"
+        maxLabel="Maximum price"
+        color="primary"
+        formatValue={(value) => `₹${value}`}
+      />,
+    );
+
+    const minInput = screen.getByLabelText('Minimum price') as HTMLInputElement;
+    const maxInput = screen.getByLabelText('Maximum price') as HTMLInputElement;
+
+    expect(minInput.type).toBe('range');
+    expect(maxInput.type).toBe('range');
+    expect(minInput.value).toBe('200');
+    expect(maxInput.value).toBe('800');
+    expect(minInput.getAttribute('aria-valuetext')).toBe('₹200');
+    expect(maxInput.getAttribute('aria-valuetext')).toBe('₹800');
+    expect(minInput.className).toContain('absolute');
+    expect(minInput.className).toContain('pointer-events-none');
+    expect(minInput.className).toContain('range-primary');
+
+    fireEvent.change(minInput, { target: { value: '900' } });
+    expect(onChange).toHaveBeenCalledWith([800, 800]);
+
+    fireEvent.change(maxInput, { target: { value: '100' } });
+    expect(onChange).toHaveBeenCalledWith([200, 200]);
   });
 });

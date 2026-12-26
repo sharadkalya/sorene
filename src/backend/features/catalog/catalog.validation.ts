@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { PRODUCT_STATUSES } from '@/common/product-status';
+import {
+  STOREFRONT_PRICE_FILTER_MAX,
+  STOREFRONT_PRICE_FILTER_MIN,
+} from '@/common/storefront';
 import { STOREFRONT_SORTS } from './catalog.types';
 
 /** Zod schemas for catalog inputs, reused at the API boundary. */
@@ -120,7 +124,17 @@ export const storefrontSortSchema = z.enum(STOREFRONT_SORTS);
 const slugListField = z.union([z.string(), z.array(z.string())]).optional();
 const optionalPrice = z.preprocess(
   (value) => (value === '' || value === null ? undefined : value),
-  z.coerce.number().min(0, 'Price cannot be negative').optional(),
+  z.coerce
+    .number()
+    .min(
+      STOREFRONT_PRICE_FILTER_MIN,
+      `Price cannot be less than ₹${STOREFRONT_PRICE_FILTER_MIN}`,
+    )
+    .max(
+      STOREFRONT_PRICE_FILTER_MAX,
+      `Price cannot exceed ₹${STOREFRONT_PRICE_FILTER_MAX}`,
+    )
+    .optional(),
 );
 const optionalSort = z.preprocess(
   (value) => (value === '' || value === null ? undefined : value),

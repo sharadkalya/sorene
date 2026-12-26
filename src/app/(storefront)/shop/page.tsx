@@ -18,7 +18,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       selectedCategorySlugs={filters.categorySlugs ?? []}
       selectedCollectionSlugs={filters.collectionSlugs ?? []}
       q={filters.q ?? ''}
-      sort={filters.sort ?? 'featured'}
+      sort={filters.sort ?? 'relevance'}
       minPrice={filters.minPrice}
       maxPrice={filters.maxPrice}
     />

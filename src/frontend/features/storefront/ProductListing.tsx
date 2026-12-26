@@ -39,12 +39,33 @@ interface ProductListingProps {
 }
 
 const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Relevance' },
   { value: 'price-asc', label: 'Price: Low to High' },
   { value: 'discount', label: 'Discount' },
   { value: 'price-desc', label: 'Price: High to Low' },
   { value: 'featured', label: 'Featured' },
   { value: 'newest', label: 'New Arrival' },
 ] as const;
+
+const FILTER_PILL_CLASS =
+  'h-auto gap-2 whitespace-nowrap rounded-full border border-base-300 bg-transparent px-3 py-1 font-normal text-base-content';
+
+function FilterPill({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <Badge
+      as="button"
+      onClick={onRemove}
+      variant="outline"
+      className={FILTER_PILL_CLASS}
+      aria-label={`Remove ${label} filter`}
+    >
+      <span>{label}</span>
+      <span aria-hidden="true" className="text-base-content/50">
+        ✕
+      </span>
+    </Badge>
+  );
+}
 
 /**
  * Faceted product listing. Filters and sort live in the URL (server-driven);
@@ -89,7 +110,7 @@ export default function ProductListing(props: ProductListingProps) {
     if (nextQ) query.set('q', nextQ);
 
     const nextSort = updates.sort ?? sort;
-    if (nextSort && nextSort !== 'featured') query.set('sort', nextSort);
+    if (nextSort && nextSort !== 'relevance') query.set('sort', nextSort);
 
     const nextMin = updates.minPrice !== undefined ? updates.minPrice : (minPrice !== undefined ? String(minPrice) : '');
     const nextMax = updates.maxPrice !== undefined ? updates.maxPrice : (maxPrice !== undefined ? String(maxPrice) : '');
@@ -196,29 +217,31 @@ export default function ProductListing(props: ProductListingProps) {
           {selectedCategorySlugs.map((slug) => {
             const category = catalog.categories.find((entry) => entry.slug === slug);
             return (
-              <Badge key={`category-${slug}`} as="button" onClick={() => toggleCategory(slug)} variant="outline" className="gap-1">
-                {category?.name ?? slug} ✕
-              </Badge>
+              <FilterPill
+                key={`category-${slug}`}
+                label={category?.name ?? slug}
+                onRemove={() => toggleCategory(slug)}
+              />
             );
           })}
           {selectedCollectionSlugs.map((slug) => {
             const collection = catalog.collections.find((entry) => entry.slug === slug);
             return (
-              <Badge key={`collection-${slug}`} as="button" onClick={() => toggleCollection(slug)} variant="outline" className="gap-1">
-                {collection?.name ?? slug} ✕
-              </Badge>
+              <FilterPill
+                key={`collection-${slug}`}
+                label={collection?.name ?? slug}
+                onRemove={() => toggleCollection(slug)}
+              />
             );
           })}
-          {q && (
-            <Badge as="button" onClick={() => push({ q: '' })} variant="outline" className="gap-1">
-              “{q}” ✕
-            </Badge>
-          )}
+          {q && <FilterPill label={`“${q}”`} onRemove={() => push({ q: '' })} />}
           {(minPrice !== undefined || maxPrice !== undefined) && (
-            <Badge as="button" onClick={() => push({ minPrice: '', maxPrice: '' })} variant="outline" className="gap-1">
-              {minPrice !== undefined ? formatPrice(minPrice) : 'Any'} –{' '}
-              {maxPrice !== undefined ? formatPrice(maxPrice) : 'Any'} ✕
-            </Badge>
+            <FilterPill
+              label={`${minPrice !== undefined ? formatPrice(minPrice) : 'Any'} – ${
+                maxPrice !== undefined ? formatPrice(maxPrice) : 'Any'
+              }`}
+              onRemove={() => push({ minPrice: '', maxPrice: '' })}
+            />
           )}
           <Button onClick={clearAllFilters} variant="ghost" size="xs" className="text-error">
             Clear all filters

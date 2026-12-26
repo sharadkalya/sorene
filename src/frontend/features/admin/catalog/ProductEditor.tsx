@@ -336,7 +336,7 @@ export default function ProductEditor({ product, categories, collections }: Prod
 
               <Switch
                 label="Featured product"
-                description="Show this product in the featured-first sort."
+                description="Show this product in the Featured listing."
                 checked={form.featured}
                 onChange={(checked) => setForm((prev) => ({ ...prev, featured: checked }))}
               />

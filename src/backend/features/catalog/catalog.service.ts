@@ -395,6 +395,7 @@ export async function getStorefrontCatalog(filters: StorefrontCatalogFilters): P
     return { products: [], categories, collections, categoryCounts, collectionCounts };
   }
 
+  const sort = filters.sort ?? 'relevance';
   const products = await repo.listProducts({
     statuses: STOREFRONT_STATUS_VALUES,
     categoryIds,
@@ -402,7 +403,8 @@ export async function getStorefrontCatalog(filters: StorefrontCatalogFilters): P
     q: filters.q ? escapeRegExp(filters.q.trim()) : undefined,
     minPrice: filters.minPrice,
     maxPrice: filters.maxPrice,
-    sort: filters.sort,
+    featured: sort === 'featured' ? true : undefined,
+    sort,
   });
 
   return {

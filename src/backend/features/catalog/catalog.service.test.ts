@@ -380,7 +380,7 @@ describe('getStorefrontCatalogFromQuery', () => {
       collection: ['summer'],
       q: ' bag ',
       minPrice: '100',
-      maxPrice: '500',
+      maxPrice: '100000',
       sort: 'price-asc',
     });
 
@@ -393,7 +393,7 @@ describe('getStorefrontCatalogFromQuery', () => {
         collectionIds: ['c1'],
         q: 'bag',
         minPrice: 100,
-        maxPrice: 500,
+        maxPrice: 100000,
         sort: 'price-asc',
       }),
     );
@@ -407,11 +407,17 @@ describe('getStorefrontCatalogFromQuery', () => {
     expect(repo.listProducts).not.toHaveBeenCalled();
   });
 
-  it('rejects a negative or inverted price range', async () => {
+  it('rejects invalid or out-of-range price filters', async () => {
     await expect(
       getStorefrontCatalogFromQuery({ minPrice: '600', maxPrice: '500' }),
     ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     await expect(getStorefrontCatalogFromQuery({ minPrice: '-1' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+    await expect(getStorefrontCatalogFromQuery({ minPrice: '99' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+    await expect(getStorefrontCatalogFromQuery({ maxPrice: '100001' })).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
     });
     expect(repo.listProducts).not.toHaveBeenCalled();
@@ -452,6 +458,30 @@ describe('getStorefrontProductBySlug', () => {
 });
 
 describe('getStorefrontCatalog', () => {
+  it('shows only featured products for the featured sort', async () => {
+    await getStorefrontCatalog({ sort: 'featured' });
+
+    expect(repo.listProducts).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'featured', featured: true }),
+    );
+  });
+
+  it('defaults to relevance without restricting featured products', async () => {
+    await getStorefrontCatalog({});
+
+    expect(repo.listProducts).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'relevance', featured: undefined }),
+    );
+  });
+
+  it('does not restrict other sorts to featured products', async () => {
+    await getStorefrontCatalog({ sort: 'newest' });
+
+    const query = vi.mocked(repo.listProducts).mock.calls[0][0];
+    expect(query?.sort).toBe('newest');
+    expect(query?.featured).toBeUndefined();
+  });
+
   it('sorts discount results by highest discount percentage first', async () => {
     const noDiscount = {
       ...productRecord,
