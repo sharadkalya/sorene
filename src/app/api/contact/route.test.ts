@@ -31,7 +31,7 @@ afterEach(() => {
 describe('POST /api/contact', () => {
   it('submits the contact message and returns success', async () => {
     submitContactMessageMock.mockResolvedValue({
-      message: 'Thank you for contacting Sorvene. We will get back to you soon.',
+      message: 'Thank you for contacting SORvÈNE. We will get back to you soon.',
     });
 
     const response = await POST(
@@ -49,7 +49,7 @@ describe('POST /api/contact', () => {
     expect(response.status).toBe(200);
     expect(body).toEqual({
       success: true,
-      message: 'Thank you for contacting Sorvene. We will get back to you soon.',
+      message: 'Thank you for contacting SORvÈNE. We will get back to you soon.',
     });
     expect(submitContactMessageMock).toHaveBeenCalledWith({
       name: 'Jane Doe',

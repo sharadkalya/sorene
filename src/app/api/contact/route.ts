@@ -17,7 +17,7 @@ async function parseJsonBody(request: NextRequest): Promise<unknown> {
 
 /**
  * POST /api/contact
- * Send a contact form message to the Sorvene support inbox.
+ * Send a contact form message to the SORvÈNE support inbox.
  */
 export async function POST(request: NextRequest) {
   const limit = rateLimit(`contact:${clientIp(request)}`, {

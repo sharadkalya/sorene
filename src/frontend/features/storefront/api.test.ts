@@ -19,7 +19,7 @@ describe('submitContactMessage', () => {
   it('posts the message and returns the server message', async () => {
     const fetchMock = mockFetch({
       ok: true,
-      json: async () => ({ success: true, message: 'Thank you for contacting Sorvene.' }),
+      json: async () => ({ success: true, message: 'Thank you for contacting SORvÈNE.' }),
     });
 
     const result = await submitContactMessage({
@@ -37,7 +37,7 @@ describe('submitContactMessage', () => {
         message: 'I have a question about my order.',
       }),
     });
-    expect(result.message).toBe('Thank you for contacting Sorvene.');
+    expect(result.message).toBe('Thank you for contacting SORvÈNE.');
   });
 
   it('throws the server error message for failed responses', async () => {

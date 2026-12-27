@@ -51,9 +51,9 @@ describe('ContactForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send Message' }));
 
     expect(await screen.findByRole('button', { name: /Sending/ })).toHaveProperty('disabled', true);
-    resolveRequest({ message: 'Thank you for contacting Sorvene.' });
+    resolveRequest({ message: 'Thank you for contacting SORvÈNE.' });
 
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Thank you for contacting Sorvene.'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Thank you for contacting SORvÈNE.'));
     expect(screen.getByLabelText('Your Name')).toHaveProperty('value', '');
   });
 

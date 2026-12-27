@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SUPPORT_EMAIL } from '@/common/site';
+import BrandName from '@/frontend/components/BrandName';
 import ContentPage, {
   ContentSection,
 } from '@/frontend/features/storefront/ContentPage';
@@ -7,7 +8,7 @@ import ContentPage, {
 export const metadata: Metadata = {
   title: 'Contact Us - SORvÈNE',
   description:
-    'Contact Sorvene for questions about products, orders, payments, delivery or returns.',
+    'Contact SORvÈNE for questions about products, orders, payments, delivery or returns.',
 };
 
 /** Storefront: contact information. */
@@ -21,7 +22,7 @@ export default function ContactPage() {
           <p>We&apos;re here to help.</p>
           <p>
             Please use the contact details and communication options already configured and
-            published on the Sorvene website.
+            published on the <BrandName /> website.
           </p>
         </div>
       }
@@ -53,7 +54,7 @@ export default function ContactPage() {
               rel="noopener noreferrer"
               className="text-primary hover:underline"
             >
-              Sorvene on Pinterest
+              <BrandName /> on Pinterest
             </a>
           </li>
           <li>Location: Maharashtra, India</li>

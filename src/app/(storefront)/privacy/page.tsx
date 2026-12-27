@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SUPPORT_EMAIL } from '@/common/site';
+import BrandName from '@/frontend/components/BrandName';
 import ContentPage, {
   ContentSection,
 } from '@/frontend/features/storefront/ContentPage';
@@ -16,8 +17,8 @@ export default function PrivacyPage() {
     <ContentPage title="Privacy Policy" lastUpdated="27 December 2026">
       <ContentSection heading="1. Introduction">
         <p>
-          Sorvene respects your privacy and is committed to protecting the personal information you
-          share while using our website.
+          <BrandName /> respects your privacy and is committed to protecting the personal
+          information you share while using our website.
         </p>
         <p>
           This Privacy Policy explains how information may be collected, used and protected when you
@@ -78,8 +79,8 @@ export default function PrivacyPage() {
       <ContentSection heading="4. Payment Information">
         <p>
           Payment processing is handled through the payment options made available during checkout.
-          Payments are processed by our payment provider, Razorpay. Sorvene does not store your card
-          details or other sensitive payment information on its servers.
+          Payments are processed by our payment provider, Razorpay. <BrandName /> does not store your
+          card details or other sensitive payment information on its servers.
         </p>
       </ContentSection>
 
@@ -103,8 +104,8 @@ export default function PrivacyPage() {
 
       <ContentSection heading="6. Data Security">
         <p>
-          Sorvene takes reasonable measures to protect customer information. However, no online
-          system can guarantee absolute security.
+          <BrandName /> takes reasonable measures to protect customer information. However, no
+          online system can guarantee absolute security.
         </p>
         <p>
           These measures include encryption in transit (HTTPS), hashing of one-time codes, signed
@@ -123,8 +124,8 @@ export default function PrivacyPage() {
 
       <ContentSection heading="8. Customer Rights">
         <p>
-          Customers may contact Sorvene regarding their personal information and applicable privacy
-          rights under relevant laws.
+          Customers may contact <BrandName /> regarding their personal information and applicable
+          privacy rights under relevant laws.
         </p>
         <p>Depending on where you live, you may have the right to:</p>
         <ul className="list-disc pl-6 space-y-2">
@@ -136,14 +137,14 @@ export default function PrivacyPage() {
         </ul>
         <p>
           To exercise any of these rights, please use the contact information published on the
-          official Sorvene website.
+          official <BrandName /> website.
         </p>
       </ContentSection>
 
       <ContentSection heading="9. Changes to This Policy">
         <p>
-          Sorvene may update this Privacy Policy when necessary. Updated content will be published
-          on this page.
+          <BrandName /> may update this Privacy Policy when necessary. Updated content will be
+          published on this page.
         </p>
       </ContentSection>
 
@@ -151,7 +152,7 @@ export default function PrivacyPage() {
         <p>
           For privacy-related questions, please use the contact information published on the{' '}
           <Link href="/contact" className="text-primary hover:underline">
-            official Sorvene website
+            official <BrandName /> website
           </Link>
           , or email us at{' '}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">

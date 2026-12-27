@@ -34,6 +34,6 @@ export async function submitContactMessage(input: ContactMessageInput): Promise<
   }
 
   return {
-    message: data.message || 'Thank you for contacting Sorvene. We will get back to you soon.',
+    message: data.message || 'Thank you for contacting SORvÈNE. We will get back to you soon.',
   };
 }
