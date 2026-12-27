@@ -1,8 +1,13 @@
+'use client';
+
 import Link from 'next/link';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import { LAUNCHED } from '../bags';
 import styles from '../landing.module.css';
 
 export default function HeroSection() {
+  const { trackCtaClick } = useAnalytics();
+
   return (
     <section className="relative md:h-[810px]">
       <div className="relative h-[520px] overflow-hidden md:absolute md:inset-0 md:h-full">
@@ -28,6 +33,13 @@ export default function HeroSection() {
         </h1>
         <Link
           href={LAUNCHED ? '#bags' : '#waitlist'}
+          onClick={() =>
+            trackCtaClick({
+              cta_text: LAUNCHED ? 'See the bags' : 'Join the waitlist',
+              cta_target: LAUNCHED ? '#bags' : '#waitlist',
+              location: 'landing_hero',
+            })
+          }
           className="border-b border-current pb-1 text-lg"
         >
           {LAUNCHED ? 'See the bags' : 'Join the waitlist'}

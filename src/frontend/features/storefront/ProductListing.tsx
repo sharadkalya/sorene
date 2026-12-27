@@ -8,6 +8,7 @@ import Select from '@/frontend/components/Select';
 import FilterModal, { type FilterDraft } from './FilterModal';
 import ProductCard, { type StorefrontProduct } from './ProductCard';
 import { INCLUSIVE_PRICE_NOTE } from '@/common/pricing';
+import { useTrackPageView } from '@/lib/analytics/useAnalytics';
 import { formatPrice } from './format';
 
 interface FacetItem {
@@ -90,6 +91,20 @@ export default function ProductListing(props: ProductListingProps) {
 
   const router = useRouter();
   const [filterModalOpen, setFilterModalOpen] = useState(false);
+
+  useTrackPageView('view_item_list', {
+    list_id: basePath,
+    list_name: title,
+    items: catalog.products.map((product, index) => ({
+      item_id: product.slug,
+      item_name: product.name,
+      price: product.price,
+      quantity: 1,
+      category: product.categories?.[0]?.name,
+      variant: product.color?.name,
+      index,
+    })),
+  });
 
   const push = (updates: {
     categories?: string[];

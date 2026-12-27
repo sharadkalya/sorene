@@ -135,7 +135,12 @@ export default function OrderScreen({ deliveryAddress, deliveryAddressId }: Orde
       {deliveryAddressId && (
         <PaymentPanel
           addressId={deliveryAddressId}
-          items={items.map((item) => ({ slug: item.slug, quantity: item.quantity }))}
+          items={items.map((item) => ({
+            slug: item.slug,
+            quantity: item.quantity,
+            name: item.name,
+            price: item.price,
+          }))}
           total={subtotal}
           prefillName={deliveryAddress?.fullName}
           prefillContact={deliveryAddress?.phone}

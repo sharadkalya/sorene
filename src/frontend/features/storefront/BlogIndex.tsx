@@ -1,5 +1,8 @@
+'use client';
+
 import Link from 'next/link';
 import type { BlogPostRecord } from '@/backend/features/blog/blog.types';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 
 function formatDate(value: string | null): string {
   if (!value) return '';
@@ -8,6 +11,8 @@ function formatDate(value: string | null): string {
 
 /** Public blog index: a grid of published posts linking to their detail pages. */
 export default function BlogIndex({ posts }: { posts: BlogPostRecord[] }) {
+  const { trackEditorialStoryClick } = useAnalytics();
+
   return (
     <section className="max-w-5xl mx-auto px-4 py-12">
       <header className="mb-10 text-center">
@@ -27,6 +32,13 @@ export default function BlogIndex({ posts }: { posts: BlogPostRecord[] }) {
             <Link
               key={post.id}
               href={`/blog/${post.slug}`}
+              onClick={() =>
+                trackEditorialStoryClick({
+                  link_text: post.title,
+                  link_target: `/blog/${post.slug}`,
+                  location: 'blog_index',
+                })
+              }
               className="card bg-base-100 border border-base-300 shadow-sm hover:shadow-md transition-shadow"
             >
               {post.coverImageUrl && (

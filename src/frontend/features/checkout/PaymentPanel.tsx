@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Button from '@/frontend/components/Button';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import { useAppDispatch } from '@/frontend/store/hooks';
 import { clearCart } from '@/frontend/store/actions/cart.actions';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import { createPaymentOrder, verifyPayment } from './api';
 import { loadRazorpayScript, openRazorpayCheckout, type RazorpaySuccessResponse } from './razorpay';
 
@@ -12,9 +13,16 @@ const STORE_NAME = 'SORvÈNE';
 
 type PaymentStatus = 'idle' | 'starting' | 'paying' | 'verifying' | 'cancelled' | 'failed';
 
+interface PaymentPanelItem {
+  slug: string;
+  quantity: number;
+  name?: string;
+  price?: number;
+}
+
 interface PaymentPanelProps {
   addressId: string;
-  items: { slug: string; quantity: number }[];
+  items: PaymentPanelItem[];
   total: number;
   prefillName?: string;
   prefillContact?: string;
@@ -36,8 +44,16 @@ export default function PaymentPanel({
   onSuccess,
 }: PaymentPanelProps) {
   const dispatch = useAppDispatch();
+  const { trackAddPaymentInfo, trackPaymentFailed, trackPurchase } = useAnalytics();
   const [status, setStatus] = useState<PaymentStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+  const completedRef = useRef(false);
+  const analyticsItems = items.map((item) => ({
+    item_id: item.slug,
+    item_name: item.name ?? item.slug,
+    price: item.price ?? 0,
+    quantity: item.quantity,
+  }));
 
   async function handleSuccess(response: RazorpaySuccessResponse) {
     setStatus('verifying');
@@ -48,13 +64,28 @@ export default function PaymentPanel({
         providerPaymentId: response.razorpay_payment_id,
         signature: response.razorpay_signature,
       });
+      completedRef.current = true;
+      trackPurchase({
+        transaction_id: result.orderNumber || result.orderId || response.razorpay_order_id,
+        value: total,
+        currency: 'INR',
+        items: analyticsItems,
+      });
       dispatch(clearCart());
       onSuccess(result.orderNumber);
     } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'We could not verify your payment. Please contact support.';
       setStatus('failed');
-      setError(
-        err instanceof Error ? err.message : 'We could not verify your payment. Please contact support.',
-      );
+      setError(message);
+      trackPaymentFailed({
+        provider: 'razorpay',
+        reason: 'verification_failed',
+        value: total,
+        currency: 'INR',
+        items: analyticsItems,
+        error_message: message,
+      });
     }
   }
 
@@ -64,6 +95,13 @@ export default function PaymentPanel({
     try {
       await loadRazorpayScript();
       const payment = await createPaymentOrder(addressId, items);
+
+      trackAddPaymentInfo({
+        value: total,
+        currency: 'INR',
+        items: analyticsItems,
+        payment_type: 'razorpay',
+      });
 
       openRazorpayCheckout({
         key: payment.publicKey,
@@ -75,15 +113,34 @@ export default function PaymentPanel({
         handler: handleSuccess,
         modal: {
           // Fires when the user closes the checkout without completing it.
-          ondismiss: () => setStatus((prev) => (prev === 'paying' ? 'cancelled' : prev)),
+          ondismiss: () => {
+            if (!completedRef.current) {
+              trackPaymentFailed({
+                provider: 'razorpay',
+                reason: 'dismissed',
+                value: total,
+                currency: 'INR',
+                items: analyticsItems,
+              });
+            }
+            setStatus((prev) => (prev === 'paying' ? 'cancelled' : prev));
+          },
         },
       });
       setStatus('paying');
     } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'We could not start the payment. Please try again.';
       setStatus('failed');
-      setError(
-        err instanceof Error ? err.message : 'We could not start the payment. Please try again.',
-      );
+      setError(message);
+      trackPaymentFailed({
+        provider: 'razorpay',
+        reason: 'init_failed',
+        value: total,
+        currency: 'INR',
+        items: analyticsItems,
+        error_message: message,
+      });
     }
   }
 

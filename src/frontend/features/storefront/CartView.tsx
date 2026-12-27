@@ -6,6 +6,7 @@ import { useIsClient } from '@/frontend/hooks/useIsClient';
 import Button from '@/frontend/components/Button';
 import { clearCart, removeItem, setQuantity } from '@/frontend/store/actions/cart.actions';
 import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
+import { useAnalytics, useTrackPageView } from '@/lib/analytics/useAnalytics';
 import { formatPrice } from './format';
 import GstBreakdown from './GstBreakdown';
 
@@ -15,6 +16,20 @@ export default function CartView() {
   const subtotal = useAppSelector(selectCartSubtotal);
   const dispatch = useAppDispatch();
   const isClient = useIsClient();
+  const { trackAddToCart, trackBeginCheckout, trackRemoveFromCart } = useAnalytics();
+
+  const analyticsItems = items.map((item) => ({
+    item_id: item.slug,
+    item_name: item.name,
+    price: item.price,
+    quantity: item.quantity,
+  }));
+
+  useTrackPageView(
+    'view_cart',
+    { value: subtotal, currency: 'INR', items: analyticsItems },
+    { enabled: isClient && items.length > 0, once: true },
+  );
 
   if (!isClient) {
     return <div className="max-w-4xl mx-auto px-4 py-8" aria-hidden="true" />;
@@ -69,7 +84,17 @@ export default function CartView() {
                     size="xs"
                     variant="outline"
                     className="join-item"
-                    onClick={() => dispatch(setQuantity({ slug: item.slug, quantity: item.quantity - 1 }))}
+                    onClick={() => {
+                      if (item.quantity <= 1) return;
+                      dispatch(setQuantity({ slug: item.slug, quantity: item.quantity - 1 }));
+                      trackRemoveFromCart({
+                        item_id: item.slug,
+                        item_name: item.name,
+                        price: item.price,
+                        quantity: 1,
+                        currency: 'INR',
+                      });
+                    }}
                   >
                     −
                   </Button>
@@ -78,7 +103,16 @@ export default function CartView() {
                     size="xs"
                     variant="outline"
                     className="join-item"
-                    onClick={() => dispatch(setQuantity({ slug: item.slug, quantity: item.quantity + 1 }))}
+                    onClick={() => {
+                      dispatch(setQuantity({ slug: item.slug, quantity: item.quantity + 1 }));
+                      trackAddToCart({
+                        item_id: item.slug,
+                        item_name: item.name,
+                        price: item.price,
+                        quantity: 1,
+                        currency: 'INR',
+                      });
+                    }}
                   >
                     +
                   </Button>
@@ -87,7 +121,16 @@ export default function CartView() {
                   {formatPrice(item.price * item.quantity)}
                 </span>
                 <Button
-                  onClick={() => dispatch(removeItem(item.slug))}
+                  onClick={() => {
+                    dispatch(removeItem(item.slug));
+                    trackRemoveFromCart({
+                      item_id: item.slug,
+                      item_name: item.name,
+                      price: item.price,
+                      quantity: item.quantity,
+                      currency: 'INR',
+                    });
+                  }}
                   variant="ghost"
                   size="xs"
                   className="text-error"
@@ -115,7 +158,17 @@ export default function CartView() {
             <Button href="/shop" variant="outline">
               Continue Shopping
             </Button>
-            <Button href="/checkout" variant="primary">
+            <Button
+              href="/checkout"
+              onClick={() =>
+                trackBeginCheckout({
+                  value: subtotal,
+                  currency: 'INR',
+                  items: analyticsItems,
+                })
+              }
+              variant="primary"
+            >
               Proceed to Buy
             </Button>
           </div>

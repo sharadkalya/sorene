@@ -4,12 +4,14 @@ import { useId, useState, type FormEvent } from 'react';
 import { validateWaitlistFields } from '@/common/waitlist';
 import Button from '@/frontend/components/Button';
 import TextInput from '@/frontend/components/TextInput';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import { joinWaitlist } from './api';
 import { LAUNCHED } from './bags';
 
 type SubmitState = 'idle' | 'sending' | 'done';
 
 export default function WaitlistForm() {
+  const { trackJoinWaitlist } = useAnalytics();
   const id = useId();
   const emailId = `${id}-email`;
   const whatsappId = `${id}-whatsapp`;
@@ -29,6 +31,13 @@ export default function WaitlistForm() {
     setState('sending');
     try {
       await joinWaitlist({ email: mail, whatsapp: phone });
+      const hasEmail = Boolean(mail);
+      const hasWhatsapp = Boolean(phone);
+      trackJoinWaitlist({
+        method: hasEmail && hasWhatsapp ? 'both' : hasEmail ? 'email' : 'whatsapp',
+        has_email: hasEmail,
+        has_whatsapp: hasWhatsapp,
+      });
       setState('done');
     } catch {
       setState('idle');

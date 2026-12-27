@@ -33,6 +33,23 @@ export function getSiteUrl(): string {
   return value.replace(/\/+$/, '');
 }
 
+export type AnalyticsEnvironment = 'local' | 'staging' | 'production';
+
+/** Public Google Tag Manager container id. GTM is disabled when unset. */
+export function getGtmId(): string | undefined {
+  const value = process.env.NEXT_PUBLIC_GTM_ID?.trim();
+  return value || undefined;
+}
+
+/** Environment label attached to every analytics event so shared GTM traffic can be filtered. */
+export function getAnalyticsEnvironment(): AnalyticsEnvironment {
+  const vercelEnv = process.env.NEXT_PUBLIC_VERCEL_ENV?.trim().toLowerCase();
+  if (vercelEnv === 'production') return 'production';
+  if (vercelEnv === 'preview' || vercelEnv === 'staging') return 'staging';
+  if (vercelEnv === 'development') return 'local';
+  return process.env.NODE_ENV === 'production' ? 'production' : 'local';
+}
+
 /** Admin login username. Admin login is disabled when unset. */
 export function getAdminUsername(): string | undefined {
   return process.env.ADMIN_USERNAME?.trim() || undefined;

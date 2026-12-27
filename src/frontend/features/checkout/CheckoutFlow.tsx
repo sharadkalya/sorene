@@ -10,6 +10,7 @@ import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/
 import GstBreakdown from '@/frontend/features/storefront/GstBreakdown';
 import AddressStep from './AddressStep';
 import AuthStep from './AuthStep';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import { addCustomerAddress, requestOtp, verifyOtp } from './api';
 import type { Customer } from './types';
 
@@ -18,6 +19,7 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
   const router = useRouter();
   const items = useAppSelector(selectCartItems);
   const subtotal = useAppSelector(selectCartSubtotal);
+  const { trackAddShippingInfo, trackCheckoutError } = useAnalytics();
 
   const [customer, setCustomer] = useState<Customer | null>(initialCustomer);
   const [authStep, setAuthStep] = useState<'phone' | 'otp'>('phone');
@@ -52,10 +54,18 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
   const savedAddresses = customer?.addresses ?? [];
   const addressMode: 'select' | 'form' =
     savedAddresses.length > 0 && !showAddressForm ? 'select' : 'form';
+  const analyticsItems = items.map((item) => ({
+    item_id: item.slug,
+    item_name: item.name,
+    price: item.price,
+    quantity: item.quantity,
+  }));
 
   async function handleSendOtp() {
     if (phoneDigits.length < 7 || phoneDigits.length > 13) {
-      setAuthError('Please enter a valid mobile number.');
+      const message = 'Please enter a valid mobile number.';
+      setAuthError(message);
+      trackCheckoutError({ step: 'auth', error_message: message });
       return;
     }
 
@@ -65,9 +75,10 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
       await requestOtp(`${countryCode}${phoneDigits}`);
       setAuthStep('otp');
     } catch (error) {
-      setAuthError(
-        error instanceof Error ? error.message : 'We could not send a code right now. Please try again.',
-      );
+      const message =
+        error instanceof Error ? error.message : 'We could not send a code right now. Please try again.';
+      setAuthError(message);
+      trackCheckoutError({ step: 'auth', error_message: message });
     } finally {
       setBusy(false);
     }
@@ -75,7 +86,9 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
 
   async function handleVerifyOtp() {
     if (otp.length !== 6) {
-      setAuthError('Please enter the 6-digit verification code.');
+      const message = 'Please enter the 6-digit verification code.';
+      setAuthError(message);
+      trackCheckoutError({ step: 'auth', error_message: message });
       return;
     }
 
@@ -86,19 +99,30 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
       setCustomer(next);
       setAuthError(null);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Could not verify your code. Please try again.');
+      const message =
+        error instanceof Error ? error.message : 'Could not verify your code. Please try again.';
+      setAuthError(message);
+      trackCheckoutError({ step: 'auth', error_message: message });
     } finally {
       setBusy(false);
     }
   }
 
   function goToOrder(addressId: string) {
+    trackAddShippingInfo({
+      value: subtotal,
+      currency: 'INR',
+      items: analyticsItems,
+      shipping_tier: 'standard',
+    });
     router.push(`/order?address=${encodeURIComponent(addressId)}`);
   }
 
   function handleUseSelected() {
     if (!selectedAddressId) {
-      setAddressError('Please select an address to continue.');
+      const message = 'Please select an address to continue.';
+      setAddressError(message);
+      trackCheckoutError({ step: 'address', error_message: message });
       return;
     }
     goToOrder(selectedAddressId);
@@ -123,7 +147,10 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
       const address = await addCustomerAddress(input);
       goToOrder(address.id);
     } catch (error) {
-      setAddressError(error instanceof Error ? error.message : 'Could not save your address. Please try again.');
+      const message =
+        error instanceof Error ? error.message : 'Could not save your address. Please try again.';
+      setAddressError(message);
+      trackCheckoutError({ step: 'address', error_message: message });
       setBusy(false);
     }
   }

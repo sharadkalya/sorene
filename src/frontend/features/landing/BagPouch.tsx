@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import type { Bag } from './bags';
 import styles from './landing.module.css';
 
@@ -9,9 +10,22 @@ interface BagPouchProps {
 }
 
 export default function BagPouch({ bag }: BagPouchProps) {
+  const { trackBagHintReveal, trackCtaClick } = useAnalytics();
   const available = bag.status === 'available' && Boolean(bag.photo);
   const [open, setOpen] = useState(available);
   const fullName = `${bag.type}, ${bag.colour.toLowerCase()}`;
+
+  const handleToggle = () => {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen) {
+      trackBagHintReveal({
+        bag_type: bag.type,
+        bag_colour: bag.colour,
+        bag_cord: bag.cord,
+      });
+    }
+  };
 
   return (
     <li
@@ -23,7 +37,7 @@ export default function BagPouch({ bag }: BagPouchProps) {
         type="button"
         aria-pressed={open}
         aria-label={bag.type}
-        onClick={() => setOpen((value) => !value)}
+        onClick={handleToggle}
         className={`${styles.bagTap} relative block aspect-[464/540] w-[84%] max-w-52 cursor-pointer ${
           available ? 'overflow-hidden' : ''
         }`}
@@ -56,6 +70,13 @@ export default function BagPouch({ bag }: BagPouchProps) {
           <a
             href={bag.link}
             aria-label={`View ${fullName}`}
+            onClick={() =>
+              trackCtaClick({
+                cta_text: 'View bag',
+                cta_target: bag.link,
+                location: 'landing_bags',
+              })
+            }
             className="inline-block border-b border-current pb-0.5"
           >
             View bag

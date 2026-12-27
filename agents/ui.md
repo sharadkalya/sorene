@@ -10,6 +10,7 @@ Covers `src/app` routing entry points and `src/frontend`. Backend rules: [backen
 - Colocate tests next to source files (`.test.tsx`).
 - Route files stay lightweight: parse/validate, run the auth guard when protected, call a backend service, return `jsonError` on failure. Pages are Server Components by default and fetch via backend services.
 - Prefer Server Components; add `'use client'` only when a component needs state, effects, event handlers or browser APIs.
+- **Analytics:** Instrument all new interactive UI components, CTAs, forms, and commerce flows using the `useAnalytics` hook (or `TrackOnView` for server-rendered views) from `lib/analytics`, keeping GA4 e-commerce event schemas consistent. Never push raw PII to the dataLayer.
 - Data flows in via props. Server Components in `src/app` fetch and pass plain data down. Components never import `@/backend`, Mongoose models, server-only SDKs or secrets.
 - Client components may call API routes on user action through the feature's `api.ts` module (see [api.md](api.md)); requests carry the HttpOnly session cookie automatically (same-origin). Prefer server components, event handlers and `router.refresh()` for data over effect-based mount fetching; repo ESLint forbids synchronous `setState` in effects.
 - Components stay focused on presentation and interaction. Business logic belongs in `src/backend`.

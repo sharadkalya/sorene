@@ -1,8 +1,13 @@
+'use client';
+
 import Button from '@/frontend/components/Button';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import BrandName from '../BrandName';
 import { ABOUT_DETAILS } from './content';
 
 export default function AboutPreviewSection() {
+  const { trackEditorialStoryClick } = useAnalytics();
+
   return (
     <section className="mx-auto max-w-7xl px-5 pb-20 md:px-14 md:pb-36">
       <p className="max-w-4xl font-serif text-3xl leading-tight tracking-tight text-balance md:text-5xl">
@@ -18,6 +23,13 @@ export default function AboutPreviewSection() {
       </div>
       <Button
         href="/about"
+        onClick={() =>
+          trackEditorialStoryClick({
+            link_text: 'Read our story',
+            link_target: '/about',
+            location: 'landing_about_preview',
+          })
+        }
         variant="outline"
         className="btn-primary mt-16 h-14 rounded-none px-10"
       >

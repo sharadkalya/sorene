@@ -98,6 +98,11 @@ sorene/
     │   ├── pricing.ts            # Inclusive GST extraction, intra/inter-state splits and pricing copy
     │   ├── site.ts               # Official domain and canonical support email
     │   └── themes.ts             # Single source of truth for themes
+    ├── components/
+    │   └── analytics/
+    │       └── TrackOnView.tsx   # Declarative view tracker for Server Components
+    ├── lib/
+    │   └── analytics/            # Typed GTM/GA4 event schema, tracker and useAnalytics hook
     ├── frontend/
     │   ├── components/           # Shared UI primitives + BrandPage, StayTunedForm, ThemeProvider
     │   ├── features/
@@ -113,4 +118,4 @@ sorene/
 
 - Tests live next to their modules (`*.test.ts` / `*.test.tsx`).
 - Agent rules live in `agents/`; scoped `src/*/AGENTS.md` files extend them for their directory.
-- `src/app/components/`, `src/lib/`, `src/models/`, the `users` CRUD API, and the `test-mongoconnection` page were removed as part of the architectural cleanup (see the migration history / commit).
+- `src/app/components/`, `src/models/`, the `users` CRUD API, and the `test-mongoconnection` page were removed as part of the architectural cleanup (see the migration history / commit). Analytics was later reintroduced under `src/lib/analytics` with `src/components/analytics/TrackOnView.tsx`.

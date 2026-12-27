@@ -20,6 +20,7 @@ import {
   PRODUCT_STATUS_LABELS,
 } from '@/frontend/features/catalog/product-status';
 import { useWishlistToggle } from '@/frontend/features/wishlist/useWishlistToggle';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import ProductCard, { type StorefrontProduct } from './ProductCard';
 import { formatPrice } from './format';
 
@@ -79,6 +80,7 @@ interface LightboxZoomRef {
 /** Product detail page with a zoomable lightbox gallery and add-to-cart. */
 export default function ProductDetail({ product, related }: ProductDetailProps) {
   const dispatch = useAppDispatch();
+  const { trackAddToCart, trackProductGalleryInteraction } = useAnalytics();
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
@@ -167,6 +169,38 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
         quantity,
       }),
     );
+    trackAddToCart({
+      item_id: product.slug,
+      item_name: product.name,
+      price: product.price,
+      quantity,
+      currency: 'INR',
+      category: product.categories[0]?.name,
+      variant: product.color?.name,
+    });
+  };
+
+  const handleGalleryOpen = () => {
+    setLightboxOpen(true);
+    trackProductGalleryInteraction({
+      item_id: product.slug,
+      item_name: product.name,
+      action: 'open',
+      image_index: activeIndex,
+      image_count: product.images.length,
+    });
+  };
+
+  const handleThumbnailSelect = (index: number) => {
+    if (index === activeIndex) return;
+    setActiveIndex(index);
+    trackProductGalleryInteraction({
+      item_id: product.slug,
+      item_name: product.name,
+      action: 'change',
+      image_index: index,
+      image_count: product.images.length,
+    });
   };
 
   return (
@@ -184,7 +218,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
         <div>
           <button
             type="button"
-            onClick={() => setLightboxOpen(true)}
+            onClick={handleGalleryOpen}
             className="block w-full aspect-square rounded-xl overflow-hidden bg-base-200 border border-base-300 cursor-zoom-in"
             aria-label="Open image viewer"
           >
@@ -205,7 +239,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
                 <button
                   key={image}
                   type="button"
-                  onClick={() => setActiveIndex(index)}
+                  onClick={() => handleThumbnailSelect(index)}
                   className={`w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 ${
                     index === activeIndex ? 'border-primary' : 'border-base-300'
                   }`}

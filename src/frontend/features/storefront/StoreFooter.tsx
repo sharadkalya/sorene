@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 
 const FOOTER_LINKS = [
   { href: '/about', label: 'About' },
@@ -14,6 +17,8 @@ const FOOTER_LINKS = [
 
 /** Storefront footer with links to customer information and policy pages. */
 export default function StoreFooter() {
+  const { trackFooterLinkClick, trackOutboundSocialClick } = useAnalytics();
+
   return (
     <footer className="border-t border-base-300 mt-16">
       <div className="max-w-7xl mx-auto px-4 py-10 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
@@ -26,6 +31,13 @@ export default function StoreFooter() {
               href="https://www.instagram.com/sorvenestudio"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackOutboundSocialClick({
+                  platform: 'instagram',
+                  link_url: 'https://www.instagram.com/sorvenestudio',
+                  location: 'storefront_footer',
+                })
+              }
               className="hover:text-primary"
             >
               Instagram
@@ -34,6 +46,13 @@ export default function StoreFooter() {
               href="https://pin.it/XHAUaCqAA"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackOutboundSocialClick({
+                  platform: 'pinterest',
+                  link_url: 'https://pin.it/XHAUaCqAA',
+                  location: 'storefront_footer',
+                })
+              }
               className="hover:text-primary"
             >
               Pinterest
@@ -48,7 +67,17 @@ export default function StoreFooter() {
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-base-content/70">
             {FOOTER_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="hover:text-primary">
+                <Link
+                  href={link.href}
+                  onClick={() =>
+                    trackFooterLinkClick({
+                      link_text: link.label,
+                      link_href: link.href,
+                      location: 'storefront_footer',
+                    })
+                  }
+                  className="hover:text-primary"
+                >
                   {link.label}
                 </Link>
               </li>

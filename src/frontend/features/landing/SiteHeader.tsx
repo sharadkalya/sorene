@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
 import { BRAND_NAME } from '@/common/site';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import BrandName from './BrandName';
 import { LAUNCHED, SHOP_URL } from './bags';
 
@@ -25,6 +26,8 @@ interface SiteHeaderProps {
 }
 
 export default function SiteHeader({ overlay = false, current = '' }: SiteHeaderProps) {
+  const { trackCtaClick, trackEditorialStoryClick } = useAnalytics();
+  const location = current === 'about' ? 'about_header' : 'landing_header';
   const scrolled = useSyncExternalStore(
     subscribeToScroll,
     getScrollSnapshot,
@@ -45,12 +48,23 @@ export default function SiteHeader({ overlay = false, current = '' }: SiteHeader
       className={`navbar sticky top-0 z-50 h-16 min-h-0 px-4 py-0 transition-colors duration-500 md:h-24 md:px-14 ${tone} ${line} ${pull}`}
     >
       <nav aria-label="Main" className="navbar-start gap-8">
-        <Link href="/#bags" className={linkClass}>
+        <Link
+          href="/#bags"
+          onClick={() => trackCtaClick({ cta_text: 'Bags', cta_target: '/#bags', location })}
+          className={linkClass}
+        >
           Bags
         </Link>
         <Link
           href="/about"
           aria-current={current === 'about' ? 'page' : undefined}
+          onClick={() =>
+            trackEditorialStoryClick({
+              link_text: 'About',
+              link_target: '/about',
+              location,
+            })
+          }
           className={aboutClass}
         >
           About
@@ -61,11 +75,23 @@ export default function SiteHeader({ overlay = false, current = '' }: SiteHeader
       </Link>
       <div className="navbar-end">
         {LAUNCHED ? (
-          <a href={SHOP_URL} className={linkClass}>
+          <a
+            href={SHOP_URL}
+            onClick={() =>
+              trackCtaClick({ cta_text: 'Shop', cta_target: SHOP_URL, location })
+            }
+            className={linkClass}
+          >
             Shop
           </a>
         ) : (
-          <Link href="/#waitlist" className={linkClass}>
+          <Link
+            href="/#waitlist"
+            onClick={() =>
+              trackCtaClick({ cta_text: 'Waitlist', cta_target: '/#waitlist', location })
+            }
+            className={linkClass}
+          >
             Waitlist
           </Link>
         )}

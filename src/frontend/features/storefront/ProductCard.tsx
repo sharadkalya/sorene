@@ -11,6 +11,7 @@ import {
   PRODUCT_STATUS_LABELS,
 } from '@/frontend/features/catalog/product-status';
 import { useWishlistToggle } from '@/frontend/features/wishlist/useWishlistToggle';
+import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import { formatPrice } from './format';
 
 export interface StorefrontProduct {
@@ -23,6 +24,8 @@ export interface StorefrontProduct {
   images: string[];
   hoverImage?: string | null;
   status?: ProductStatus;
+  categories?: { id: string; name: string; slug: string }[];
+  color?: { name: string; hex: string } | null;
 }
 
 interface ProductCardProps {
@@ -38,6 +41,7 @@ function resolveHoverImage(images: string[], hoverImage?: string | null): string
 /** Responsive product card with quick add-to-cart. */
 export default function ProductCard({ product }: ProductCardProps) {
   const dispatch = useAppDispatch();
+  const { trackAddToCart } = useAnalytics();
   const image = product.images[0] ?? '';
   const hoverImage = resolveHoverImage(product.images, product.hoverImage);
   const { wishlisted, toggle, busy } = useWishlistToggle({
@@ -63,6 +67,15 @@ export default function ProductCard({ product }: ProductCardProps) {
         gstRatePercent: product.gstRatePercent ?? null,
       }),
     );
+    trackAddToCart({
+      item_id: product.slug,
+      item_name: product.name,
+      price: product.price,
+      quantity: 1,
+      currency: 'INR',
+      category: product.categories?.[0]?.name,
+      variant: product.color?.name,
+    });
   };
 
   return (

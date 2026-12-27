@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Hanken_Grotesk, Jost } from "next/font/google";
+import { GoogleTagManager } from "@next/third-parties/google";
 import "./globals.css";
 import ThemeProvider from "@/frontend/components/ThemeProvider";
 import StoreProvider from "@/frontend/store/StoreProvider";
 import { getTheme } from "@/backend/features/settings/settings.service";
+import { getGtmId } from "@/common/env";
 
 // Force dynamic rendering to always fetch latest theme
 export const dynamic = 'force-dynamic';
@@ -39,6 +41,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const theme = await getTheme();
+  const gtmId = getGtmId();
 
   return (
     <html
@@ -49,6 +52,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body>
+        {gtmId && <GoogleTagManager gtmId={gtmId} />}
         <StoreProvider>
           <ThemeProvider initialTheme={theme}>{children}</ThemeProvider>
         </StoreProvider>
