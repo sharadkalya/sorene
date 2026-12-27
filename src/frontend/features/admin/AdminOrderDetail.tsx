@@ -7,6 +7,7 @@ import Badge from '@/frontend/components/Badge';
 import Button from '@/frontend/components/Button';
 import Textarea from '@/frontend/components/Textarea';
 import { formatPrice } from '@/frontend/features/storefront/format';
+import GstBreakdown from '@/frontend/features/storefront/GstBreakdown';
 import type { AdminOrderRecord } from '@/backend/features/orders/orders.types';
 import {
   ORDER_STATUS_BADGE,
@@ -110,8 +111,29 @@ export default function AdminOrderDetail({ order }: { order: AdminOrderRecord })
           </Link>
           <h1 className="text-3xl font-bold mt-2">Order {order.number}</h1>
         </div>
-        <Badge variant={ORDER_STATUS_BADGE[status]}>{ORDER_STATUS_LABELS[status]}</Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge variant={ORDER_STATUS_BADGE[status]}>{ORDER_STATUS_LABELS[status]}</Badge>
+          {order.invoice && (
+            <a
+              href={`/api/admin/orders/${encodeURIComponent(order.id)}/invoice`}
+              className="btn btn-outline btn-sm"
+            >
+              Download invoice
+            </a>
+          )}
+        </div>
       </div>
+
+      {order.invoice && (
+        <p className="text-sm text-base-content/60">
+          Tax invoice {order.invoice.number} issued on{' '}
+          {new Date(order.invoice.issueDate).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 flex flex-col gap-6">
@@ -139,14 +161,23 @@ export default function AdminOrderDetail({ order }: { order: AdminOrderRecord })
                   <span className="text-sm font-semibold">{formatPrice(item.lineTotal)}</span>
                 </div>
               ))}
-              <div className="flex justify-between font-semibold pt-2">
-                <span>Subtotal</span>
-                <span>{formatPrice(order.subtotal)}</span>
-              </div>
-              <div className="flex justify-between font-semibold">
-                <span>Total</span>
-                <span>{formatPrice(order.total)}</span>
-              </div>
+              <GstBreakdown
+                total={order.total}
+                tax={
+                  order.invoice
+                    ? {
+                        taxableValuePaise: order.invoice.totals.taxableValuePaise,
+                        cgstPaise: order.invoice.totals.cgstPaise,
+                        sgstPaise: order.invoice.totals.sgstPaise,
+                        igstPaise: order.invoice.totals.igstPaise,
+                        totalTaxPaise: order.invoice.totals.totalTaxPaise,
+                        totalPaise: order.invoice.totals.totalPaise,
+                        supplyType: order.invoice.supplyType,
+                      }
+                    : undefined
+                }
+                className="pt-2"
+              />
             </div>
           </section>
 

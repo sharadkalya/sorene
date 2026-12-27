@@ -29,8 +29,11 @@ export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 export interface OrderItemRecord {
   slug: string;
   name: string;
+  description?: string;
   price: number;
   image: string;
+  hsnCode?: string | null;
+  gstRatePercent?: number | null;
   quantity: number;
   lineTotal: number;
 }
@@ -60,6 +63,66 @@ export interface OrderReturnRecord {
   decidedAt?: string;
 }
 
+export type InvoiceSupplyType = 'intra_state' | 'inter_state';
+
+export interface InvoiceSellerRecord {
+  legalName: string;
+  tradeName: string;
+  constitution: string;
+  gstin: string;
+  registeredAddress: string;
+  registeredState: string;
+  registeredStateCode: string;
+}
+
+export interface InvoiceCustomerRecord {
+  name: string;
+  phone: string;
+  email?: string;
+  gstin?: string;
+}
+
+export interface InvoiceItemRecord {
+  slug: string;
+  name: string;
+  description: string;
+  hsnCode: string | null;
+  quantity: number;
+  unitPricePaise: number;
+  lineTotalPaise: number;
+  taxableValuePaise: number;
+  gstRatePercent: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  totalTaxPaise: number;
+}
+
+export interface InvoiceTotalsRecord {
+  totalPaise: number;
+  taxableValuePaise: number;
+  gstPaise: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  totalTaxPaise: number;
+}
+
+export interface OrderInvoiceRecord {
+  number: string;
+  financialYear: string;
+  issueDate: string;
+  placeOfSupply: string;
+  supplyType: InvoiceSupplyType;
+  seller: InvoiceSellerRecord;
+  customer: InvoiceCustomerRecord;
+  billingAddress: OrderAddressRecord;
+  shippingAddress: OrderAddressRecord;
+  items: InvoiceItemRecord[];
+  totals: InvoiceTotalsRecord;
+  shippingIncluded: boolean;
+}
+
 /** Safe customer-facing order shape - never includes the customer id/phone. */
 export interface OrderRecord {
   id: string;
@@ -73,6 +136,7 @@ export interface OrderRecord {
   address: OrderAddressRecord;
   payment?: OrderPaymentRecord;
   return?: OrderReturnRecord;
+  invoice?: OrderInvoiceRecord;
   /** ISO deadline for requesting a return; present only when the order is returnable. */
   returnableUntil?: string;
 }

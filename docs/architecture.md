@@ -53,7 +53,7 @@ Rules enforced by this direction:
 
 **Server component page**: auth-guarding layout (admin) runs first → page calls a service → passes plain data to a client component.
 
-**Public storefront** (`/api/stay-tuned`, `GET /api/settings`, `GET/POST /api/shop`): validation → service → consistent response. `GET/POST /api/shop` accepts catalog filters and sort through query params (POST also accepts JSON body fields). `PUT /api/settings` is admin-only.
+**Public storefront** (`/api/stay-tuned`, `/api/contact`, `/api/waitlist`, `GET /api/settings`, `GET/POST /api/shop`): validation → service → consistent response. `GET/POST /api/shop` accepts catalog filters and sort through query params (POST also accepts JSON body fields). `PUT /api/settings` is admin-only.
 
 ## Authentication & authorization flow
 
@@ -76,9 +76,10 @@ Client-side checks are UX only - they can never grant access.
 
 - Each provider (email, R2 storage; payments later) is a module in `backend/integrations/`.
 - Provider clients are initialized lazily; config comes from `common/env.ts`; errors are normalized.
-- Business code calls small typed functions (`sendStayTunedEmail`, `checkStorageHealth`) - never the SDK directly.
+- Business code calls small typed functions (`sendStayTunedEmail`, `sendContactEmail`, `checkStorageHealth`) - never the SDK directly.
 - R2 is accessed through the S3-compatible API; see `integrations/storage/`.
 - WhatsApp (Meta Cloud API) lives in `integrations/whatsapp/` + `features/whatsapp/`; see `docs/whatsapp.md`.
+- Tax invoice PDFs are rendered server-side by `integrations/invoice/` using `@react-pdf/renderer` from the immutable `Order.invoice` snapshot; customer/admin downloads are served by `/api/customer/orders/[id]/invoice` and `/api/admin/orders/[id]/invoice`.
 
 ## State management
 

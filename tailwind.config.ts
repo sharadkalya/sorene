@@ -9,6 +9,14 @@ const config: Config = {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
     './src/frontend/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  theme: {
+    extend: {
+      fontFamily: {
+        serif: ['var(--font-cormorant)', 'serif'],
+        sans: ['var(--font-hanken)', 'sans'],
+      },
+    },
+  },
   plugins: [daisyui],
   daisyui: {
     // Single source of truth shared with the theme settings API and admin UI.

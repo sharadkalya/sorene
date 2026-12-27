@@ -17,6 +17,7 @@ export default function ProfileSection({ customer }: ProfileSectionProps) {
   const [avatarUrl, setAvatarUrl] = useState(customer.profilePicUrl);
   const [name, setName] = useState(customer.name ?? '');
   const [email, setEmail] = useState(customer.email ?? '');
+  const [gstin, setGstin] = useState(customer.gstin ?? '');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +56,7 @@ export default function ProfileSection({ customer }: ProfileSectionProps) {
       const response = await fetch('/api/customer/me', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ name, email, gstin }),
       });
       const data: { success?: boolean; error?: { message?: string } } = await response.json();
       if (!response.ok || data.success === false) {
@@ -114,6 +115,15 @@ export default function ProfileSection({ customer }: ProfileSectionProps) {
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">GSTIN (optional)</span>
+          <TextInput
+            value={gstin}
+            onChange={(event) => setGstin(event.target.value)}
+            placeholder="15-character GSTIN for business invoices"
           />
         </div>
 

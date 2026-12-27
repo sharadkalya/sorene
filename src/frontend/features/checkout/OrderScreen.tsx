@@ -7,6 +7,7 @@ import { useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
 import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
 import { formatPrice } from '@/frontend/features/storefront/format';
+import GstBreakdown from '@/frontend/features/storefront/GstBreakdown';
 import PaymentPanel from './PaymentPanel';
 import type { Address } from './types';
 
@@ -119,12 +120,15 @@ export default function OrderScreen({ deliveryAddress, deliveryAddressId }: Orde
       )}
 
       <div className="card bg-base-200 mb-6">
-        <div className="card-body">
-          <div className="flex justify-between text-lg font-semibold">
-            <span>Total</span>
-            <span>{formatPrice(subtotal)}</span>
-          </div>
-          <p className="text-sm text-base-content/60">Shipping is calculated at checkout. Taxes may apply.</p>
+        <div className="card-body gap-3">
+          <h2 className="font-semibold">Order summary</h2>
+          <GstBreakdown
+            total={subtotal}
+            items={items.map((item) => ({
+              totalPrice: item.price * item.quantity,
+              gstRatePercent: item.gstRatePercent,
+            }))}
+          />
         </div>
       </div>
 

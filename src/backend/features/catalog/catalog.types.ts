@@ -1,3 +1,4 @@
+import type { GstMaterialKey } from '@/common/gst/gst-material-mappings';
 import type { ProductStatus } from '@/common/product-status';
 
 /** Shared response contracts for the catalog feature (categories, collections, products). */
@@ -30,6 +31,16 @@ export interface ProductColor {
   hex: string;
 }
 
+export interface ProductSpecification {
+  label: string;
+  value: string;
+}
+
+export interface ProductFaq {
+  question: string;
+  answer: string;
+}
+
 export interface ProductRecord {
   id: string;
   name: string;
@@ -45,7 +56,21 @@ export interface ProductRecord {
   featured: boolean;
   materialInfo: string;
   manufacturingInfo: string;
+  primaryMaterial: GstMaterialKey | null;
   color: ProductColor | null;
+  keyFeatures: string[];
+  specifications: ProductSpecification[];
+  whatsIncluded: string[];
+  deliveryInfo: string;
+  returnAllowed: boolean;
+  returnPeriodDays: number | null;
+  exchangeAllowed: boolean;
+  exchangePeriodDays: number | null;
+  warrantyInfo: string;
+  faqs: ProductFaq[];
+  hsnCode: string | null;
+  gstRatePercent: number | null;
+  relatedProducts: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -60,8 +85,11 @@ export interface ActiveProductRecord {
   id: string;
   slug: string;
   name: string;
+  description: string;
   price: number;
   image: string;
+  hsnCode: string | null;
+  gstRatePercent: number | null;
   stockQuantity?: number;
 }
 

@@ -252,12 +252,25 @@ async function assertValidReferences(categoryIds: string[], collectionIds: strin
   }
 }
 
+async function assertValidRelatedProducts(ids: string[], selfId?: string): Promise<string[]> {
+  const uniqueIds = [...new Set(ids)];
+  if (selfId && uniqueIds.includes(selfId)) {
+    throw new AppError('VALIDATION_ERROR', 'A product cannot be related to itself.');
+  }
+  const existingIds = await repo.findExistingProductIds(uniqueIds);
+  if (existingIds.length !== uniqueIds.length) {
+    throw new AppError('VALIDATION_ERROR', 'One or more related products do not exist.');
+  }
+  return uniqueIds;
+}
+
 export async function createProduct(input: unknown): Promise<AdminProductRecord> {
   const parsed = productCreateSchema.safeParse(input);
   if (!parsed.success) throw new AppError('VALIDATION_ERROR', formatIssues(parsed.error));
 
   const data = parsed.data as ProductCreateInput;
   await assertValidReferences(data.categories, data.collections);
+  const relatedProducts = await assertValidRelatedProducts(data.relatedProducts);
   const hoverImage = normalizeProductHoverImage(data.images, data.hoverImage);
 
   const slug = await ensureUniqueProductSlug(requireProductSlugBase(data.name));
@@ -275,8 +288,22 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
     featured: data.featured,
     materialInfo: data.materialInfo ?? '',
     manufacturingInfo: data.manufacturingInfo ?? '',
+    primaryMaterial: data.primaryMaterial,
     color: data.color ? normalizeProductColor(data.color) : null,
     stockQuantity: data.stockQuantity ?? 0,
+    keyFeatures: data.keyFeatures,
+    specifications: data.specifications,
+    whatsIncluded: data.whatsIncluded,
+    deliveryInfo: data.deliveryInfo,
+    returnAllowed: data.returnAllowed,
+    returnPeriodDays: data.returnPeriodDays,
+    exchangeAllowed: data.exchangeAllowed,
+    exchangePeriodDays: data.exchangePeriodDays,
+    warrantyInfo: data.warrantyInfo,
+    faqs: data.faqs,
+    hsnCode: data.hsnCode ?? null,
+    gstRatePercent: data.gstRatePercent ?? null,
+    relatedProducts,
   });
 }
 
@@ -292,6 +319,24 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
     const categoryIds = data.categories ?? existing.categories.map((c) => c.id);
     const collectionIds = data.collections ?? existing.collections.map((c) => c.id);
     await assertValidReferences(categoryIds, collectionIds);
+  }
+
+  let relatedProducts: string[] | undefined;
+  if (data.relatedProducts !== undefined) {
+    relatedProducts = await assertValidRelatedProducts(data.relatedProducts, id);
+  }
+
+  const nextReturnAllowed = data.returnAllowed ?? existing.returnAllowed;
+  const nextReturnPeriodDays =
+    data.returnPeriodDays !== undefined ? data.returnPeriodDays : existing.returnPeriodDays;
+  if (nextReturnAllowed && nextReturnPeriodDays === null) {
+    throw new AppError('VALIDATION_ERROR', 'Return period is required when returns are allowed.');
+  }
+  const nextExchangeAllowed = data.exchangeAllowed ?? existing.exchangeAllowed;
+  const nextExchangePeriodDays =
+    data.exchangePeriodDays !== undefined ? data.exchangePeriodDays : existing.exchangePeriodDays;
+  if (nextExchangeAllowed && nextExchangePeriodDays === null) {
+    throw new AppError('VALIDATION_ERROR', 'Exchange period is required when exchanges are allowed.');
   }
 
   const patch: Record<string, unknown> = {};
@@ -318,10 +363,24 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
   if (data.featured !== undefined) patch.featured = data.featured;
   if (data.materialInfo !== undefined) patch.materialInfo = data.materialInfo;
   if (data.manufacturingInfo !== undefined) patch.manufacturingInfo = data.manufacturingInfo;
+  if (data.primaryMaterial !== undefined) patch.primaryMaterial = data.primaryMaterial;
   if (data.color !== undefined) {
     patch.color = data.color ? normalizeProductColor(data.color) : null;
   }
   if (data.stockQuantity !== undefined) patch.stockQuantity = data.stockQuantity;
+  if (data.keyFeatures !== undefined) patch.keyFeatures = data.keyFeatures;
+  if (data.specifications !== undefined) patch.specifications = data.specifications;
+  if (data.whatsIncluded !== undefined) patch.whatsIncluded = data.whatsIncluded;
+  if (data.deliveryInfo !== undefined) patch.deliveryInfo = data.deliveryInfo;
+  if (data.returnAllowed !== undefined) patch.returnAllowed = data.returnAllowed;
+  if (data.returnPeriodDays !== undefined) patch.returnPeriodDays = data.returnPeriodDays;
+  if (data.exchangeAllowed !== undefined) patch.exchangeAllowed = data.exchangeAllowed;
+  if (data.exchangePeriodDays !== undefined) patch.exchangePeriodDays = data.exchangePeriodDays;
+  if (data.warrantyInfo !== undefined) patch.warrantyInfo = data.warrantyInfo;
+  if (data.faqs !== undefined) patch.faqs = data.faqs;
+  if (data.hsnCode !== undefined) patch.hsnCode = data.hsnCode;
+  if (data.gstRatePercent !== undefined) patch.gstRatePercent = data.gstRatePercent;
+  if (relatedProducts !== undefined) patch.relatedProducts = relatedProducts;
 
   const updated = await repo.updateProduct(id, patch);
   if (!updated) throw new AppError('NOT_FOUND', 'Product not found.');
@@ -332,6 +391,7 @@ export async function deleteProduct(id: string): Promise<void> {
   const existing = await repo.getProductById(id);
   if (!existing) throw new AppError('NOT_FOUND', 'Product not found.');
   await repo.deleteProduct(id);
+  await repo.removeRelatedProductFromProducts(id);
 }
 
 // ─── Storefront ────────────────────────────────────────────────────────────
@@ -424,22 +484,19 @@ export async function getStorefrontProductBySlug(slug: string): Promise<ProductR
   return product;
 }
 
-export async function getRelatedProducts(product: ProductRecord, limit = 4): Promise<ProductRecord[]> {
-  const categoryIds = product.categories.map((c) => c.id);
-  const collectionIds = product.collections.map((c) => c.id);
+export async function getRelatedProducts(
+  product: ProductRecord,
+  limit?: number,
+): Promise<ProductRecord[]> {
+  const relatedIds = (product.relatedProducts ?? []).filter((id) => id !== product.id);
+  if (relatedIds.length === 0) return [];
 
-  if (categoryIds.length === 0 && collectionIds.length === 0) {
-    return [];
-  }
-
-  const related = await repo.listProducts({
-    statuses: STOREFRONT_STATUS_VALUES,
-    categoryIds,
-    collectionIds,
-    excludeId: product.id,
-    sort: 'featured',
-    limit,
+  const related = await repo.listVisibleProductsByIds(relatedIds);
+  const byId = new Map(related.map((entry) => [entry.id, entry]));
+  const ordered = relatedIds.flatMap((id) => {
+    const match = byId.get(id);
+    return match ? [match] : [];
   });
 
-  return related;
+  return limit !== undefined ? ordered.slice(0, limit) : ordered;
 }

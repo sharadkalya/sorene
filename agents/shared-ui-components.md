@@ -54,7 +54,7 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 | --- | --- |
 | `Button` | DaisyUI `btn` with typed `variant`, `size`, `shape` and optional `href` link mode. Use for all actions and link buttons. |
 | `Badge` | DaisyUI `badge` with typed `variant` / `size` and span, button or link mode. |
-| `TextInput` | Shared text/email/password/number input; `input` + size + full width, forwardRef. |
+| `TextInput` | Shared text/email/password/number input; `input` + size + `variant` (`default` or `underline`) + full width, forwardRef. |
 | `Textarea` | Shared multiline input; `textarea` + size + full width, forwardRef. |
 | `Select` | Shared select; `select` + size, forwardRef. |
 | `RangeInput` | Shared single-thumb range slider; daisyUI `range` with typed `color` / `size`, full width, forwardRef. |

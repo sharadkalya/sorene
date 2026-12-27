@@ -33,10 +33,81 @@ export interface AddressInput {
 export interface OrderItem {
   slug: string;
   name: string;
+  description?: string;
   price: number;
   image: string;
+  hsnCode?: string | null;
+  gstRatePercent?: number | null;
   quantity: number;
   lineTotal: number;
+}
+
+export type InvoiceSupplyType = 'intra_state' | 'inter_state';
+
+export interface OrderInvoice {
+  number: string;
+  financialYear: string;
+  issueDate: string;
+  placeOfSupply: string;
+  supplyType: InvoiceSupplyType;
+  seller: {
+    legalName: string;
+    tradeName: string;
+    constitution: string;
+    gstin: string;
+    registeredAddress: string;
+    registeredState: string;
+    registeredStateCode: string;
+  };
+  customer: {
+    name: string;
+    phone: string;
+    email?: string;
+    gstin?: string;
+  };
+  billingAddress: {
+    fullName: string;
+    phone: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
+  shippingAddress: {
+    fullName: string;
+    phone: string;
+    line1: string;
+    line2?: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
+  items: {
+    slug: string;
+    name: string;
+    description: string;
+    hsnCode: string | null;
+    quantity: number;
+    unitPricePaise: number;
+    lineTotalPaise: number;
+    taxableValuePaise: number;
+    gstRatePercent: number;
+    cgstPaise: number;
+    sgstPaise: number;
+    igstPaise: number;
+    totalTaxPaise: number;
+  }[];
+  totals: {
+    totalPaise: number;
+    taxableValuePaise: number;
+    gstPaise: number;
+    cgstPaise: number;
+    sgstPaise: number;
+    igstPaise: number;
+    totalTaxPaise: number;
+  };
+  shippingIncluded: boolean;
 }
 
 /** Mirrors the order returned by the customer orders API. */
@@ -95,6 +166,7 @@ export interface Order {
   };
   payment?: OrderPayment;
   return?: OrderReturn;
+  invoice?: OrderInvoice;
   /** ISO deadline for requesting a return (server-computed); absent when not returnable. */
   returnableUntil?: string;
 }

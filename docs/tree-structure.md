@@ -33,7 +33,8 @@ sorene/
     ├── app/                      # Next.js routing only
     │   ├── globals.css           # Tailwind + sorvene theme tokens
     │   ├── layout.tsx            # Root layout; applies theme via service
-    │   ├── page.tsx              # Renders BrandPage
+    │   ├── page.tsx              # Landing page: renders HomeView
+    │   ├── about/page.tsx        # Landing about page: renders AboutView
     │   ├── (storefront)/         # Customer storefront (route group)
     │   │   ├── layout.tsx        # StoreHeader chrome
     │   │   ├── shop/
@@ -52,6 +53,8 @@ sorene/
     │   │       └── catalog/      # Categories/collections/products CRUD
     │   └── api/
     │       ├── stay-tuned/route.ts       # Public interest form
+    │       ├── contact/route.ts          # Public contact form email delivery
+    │       ├── waitlist/route.ts         # Public waitlist signup persistence
     │       ├── settings/route.ts         # GET public / PUT admin
     │       ├── status/r2/route.ts        # Admin R2 health check (upload/delete)
     │       ├── status/whatsapp/route.ts  # Admin WhatsApp test send (hello_world template)
@@ -73,6 +76,8 @@ sorene/
     │   ├── http.ts               # jsonError (non-leaking error responses)
     │   ├── features/
     │   │   ├── subscribers/      # types, validation, repository, service
+    │   │   ├── contact/          # validation, service (contact form -> support email)
+    │   │   ├── waitlist/         # types, validation, repository, service (landing waitlist)
     │   │   ├── settings/         # validation, repository, service
     │   │   ├── catalog/          # types, validation, repository, service, slug
     │   │   ├── maintenance/      # referenced image lookup + orphaned R2 cleanup
@@ -81,8 +86,8 @@ sorene/
     │   └── integrations/
     │       ├── database/
     │       │   ├── connection.ts         # Shared Mongoose connection
-    │       │   └── models/               # Subscriber, SiteSettings, Category, Collection, Product
-    │       ├── email/            # email-client + stay-tuned-template
+    │       │   └── models/               # Subscriber, WaitlistEntry, SiteSettings, Category, Collection, Product
+    │       ├── email/            # email-client (contact + stay-tuned) + stay-tuned-template
     │       ├── payments/         # provider contract + factory + razorpay client/signature
     │       ├── whatsapp/         # Cloud API client + webhook signature check
     │       └── storage/
@@ -90,11 +95,14 @@ sorene/
     │           └── r2-storage.ts         # Put/Delete/list/batch-delete/upload + health check
     ├── common/
     │   ├── env.ts                # Typed env access, fail-fast
+    │   ├── pricing.ts            # Inclusive GST extraction, intra/inter-state splits and pricing copy
+    │   ├── site.ts               # Official domain and canonical support email
     │   └── themes.ts             # Single source of truth for themes
     ├── frontend/
     │   ├── components/           # Shared UI primitives + BrandPage, StayTunedForm, ThemeProvider
     │   ├── features/
     │   │   ├── admin/            # AdminShell, AdminDashboard, SubscribersTable, catalog/*
+    │   │   ├── landing/          # Landing home/about views, header/footer, pouches, waitlist form
     │   │   └── storefront/       # StoreHeader, ProductCard, ProductListing, ProductDetail, CartView, TaxonomyGrid
     │   └── store/                # Redux Toolkit (index, root-reducer, hooks, provider, actions, reducers, slices, selectors, services, types)
     └── types/

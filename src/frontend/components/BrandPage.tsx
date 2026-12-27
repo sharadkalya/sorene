@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
+import { SUPPORT_EMAIL } from '@/common/site';
 import styles from './BrandPage.module.css';
+import ContactForm from './ContactForm';
 import StayTunedForm from './StayTunedForm';
-import TextInput from './TextInput';
-import Textarea from './Textarea';
 
 interface BrandPageProps {
   videoSrc?: string;
@@ -47,12 +48,6 @@ export default function BrandPage({ videoSrc = '/assets/videos/SV_2.mp4' }: Bran
       revealEls.forEach(el => observer.unobserve(el));
     };
   }, []);
-
-  const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    alert('Thank you for reaching out. We will get back to you soon.');
-    e.currentTarget.reset();
-  };
 
   return (
     <>
@@ -195,7 +190,7 @@ export default function BrandPage({ videoSrc = '/assets/videos/SV_2.mp4' }: Bran
             <div className={styles.contactInfo}>
               <h3 className="text-base-content">Email</h3>
               <div className={`${styles.contactDetail} text-base-content/70`}>
-                <a href="mailto:hello@sorvene.in" className="text-primary hover:text-base-content">hello@sorvene.in</a>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:text-base-content">{SUPPORT_EMAIL}</a>
               </div>
 
               <h3 className="text-base-content">Location</h3>
@@ -211,34 +206,31 @@ export default function BrandPage({ videoSrc = '/assets/videos/SV_2.mp4' }: Bran
             </div>
           </div>
 
-          <form className={styles.contactForm} id="contactForm" onSubmit={handleContactSubmit}>
-            <div className={styles.formGroup}>
-              <label htmlFor="name" className="text-base-content/70">Your Name</label>
-              <TextInput type="text" id="name" name="name" required className="border-primary/20 text-base-content focus:border-primary" />
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="email" className="text-base-content/70">Email</label>
-              <TextInput type="email" id="email" name="email" required className="border-primary/20 text-base-content focus:border-primary" />
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="message" className="text-base-content/70">Message</label>
-              <Textarea id="message" name="message" required className="border-primary/20 text-base-content focus:border-primary" />
-            </div>
-            <button type="submit" className={`${styles.btn} ${styles.btnDark} ${styles.submitBtn} bg-base-content text-base-100 border-base-content hover:bg-primary hover:border-primary`}>
-              Send Message
-            </button>
-          </form>
+          <ContactForm />
         </div>
       </section>
 
       {/* FOOTER */}
       <footer className={`${styles.footer} border-t-base-300 text-base-content/70`}>
-        <div className={`${styles.fLogo} text-base-content`}>SORvÈNE</div>
-        <div className={styles.fSocial}>
-          <a href="https://www.instagram.com/sorvenestudio" target="_blank" rel="noopener noreferrer" className="text-base-content/80 hover:text-primary">Instagram</a>
-          <a href="https://pin.it/XHAUaCqAA" target="_blank" rel="noopener noreferrer" className="text-base-content/80 hover:text-primary">Pinterest</a>
+        <div className={styles.fFooterRow}>
+          <div className={`${styles.fLogo} text-base-content`}>SORvÈNE</div>
+          <div className={styles.fSocial}>
+            <a href="https://www.instagram.com/sorvenestudio" target="_blank" rel="noopener noreferrer" className="text-base-content/80 hover:text-primary">Instagram</a>
+            <a href="https://pin.it/XHAUaCqAA" target="_blank" rel="noopener noreferrer" className="text-base-content/80 hover:text-primary">Pinterest</a>
+          </div>
+          <div>2026</div>
         </div>
-        <div>2026</div>
+        <nav className={styles.fLinks} aria-label="Customer information">
+          <Link href="/about" className="hover:text-primary">About</Link>
+          <Link href="/contact" className="hover:text-primary">Contact</Link>
+          <Link href="/faq" className="hover:text-primary">FAQs</Link>
+          <Link href="/shipping" className="hover:text-primary">Shipping Policy</Link>
+          <Link href="/returns" className="hover:text-primary">Returns and Refunds Policy</Link>
+          <Link href="/cancellation" className="hover:text-primary">Cancellation Policy</Link>
+          <Link href="/payment-information" className="hover:text-primary">Payment Information</Link>
+          <Link href="/terms" className="hover:text-primary">Terms and Conditions</Link>
+          <Link href="/privacy" className="hover:text-primary">Privacy Policy</Link>
+        </nav>
       </footer>
     </>
   );

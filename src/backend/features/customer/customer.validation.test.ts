@@ -78,4 +78,22 @@ describe('profileUpdateSchema', () => {
       expect(result.data.email).toBe('jane@example.com');
     }
   });
+
+  it('normalizes a valid GSTIN and clears it when blank', () => {
+    const valid = profileUpdateSchema.safeParse({ gstin: ' 27aynpv5084e1zu ' });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.gstin).toBe('27AYNPV5084E1ZU');
+    }
+
+    const cleared = profileUpdateSchema.safeParse({ gstin: '' });
+    expect(cleared.success).toBe(true);
+    if (cleared.success) {
+      expect(cleared.data.gstin).toBeUndefined();
+    }
+  });
+
+  it('rejects an invalid GSTIN', () => {
+    expect(profileUpdateSchema.safeParse({ gstin: 'invalid' }).success).toBe(false);
+  });
 });

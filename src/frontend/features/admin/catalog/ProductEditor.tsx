@@ -7,8 +7,17 @@ import type {
   AdminProductRecord,
   CategoryRecord,
   CollectionRecord,
+  ProductFaq,
+  ProductSpecification,
   ProductStatus,
 } from '@/backend/features/catalog/catalog.types';
+import {
+  DEFAULT_GST_MATERIAL_KEY,
+  GST_MATERIAL_MAPPINGS,
+  getGstMaterialMapping,
+  isGstMaterialKey,
+  type GstMaterialKey,
+} from '@/common/gst/gst-material-mappings';
 import Button from '@/frontend/components/Button';
 import Checkbox from '@/frontend/components/Checkbox';
 import ColorInput from '@/frontend/components/ColorInput';
@@ -19,6 +28,13 @@ import Textarea from '@/frontend/components/Textarea';
 import TextInput from '@/frontend/components/TextInput';
 import { PRODUCT_STATUS_OPTIONS } from '@/frontend/features/catalog/product-status';
 import ImageUploader from './ImageUploader';
+import {
+  ProductFaqsSection,
+  ProductFeaturesSection,
+  ProductPoliciesSection,
+  ProductRelatedSection,
+  type ProductPoliciesForm,
+} from './ProductEditorSections';
 import { updateProduct, type UpdateProductInput } from './api';
 
 const SECTIONS = [
@@ -27,9 +43,14 @@ const SECTIONS = [
   { id: 'pricing', label: 'Pricing & stock' },
   { id: 'description', label: 'Description' },
   { id: 'details', label: 'Materials & manufacturing' },
+  { id: 'features', label: 'Features & package' },
+  { id: 'policies', label: 'Delivery, returns & warranty' },
+  { id: 'faqs', label: 'FAQs' },
   { id: 'images', label: 'Images' },
   { id: 'hover-image', label: 'Hover image' },
+  { id: 'related', label: 'Related products' },
   { id: 'organization', label: 'Categories & collections' },
+  { id: 'gst', label: 'GST & HSN' },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]['id'];
@@ -42,9 +63,10 @@ interface ProductEditorProps {
   product: AdminProductRecord;
   categories: CategoryRecord[];
   collections: CollectionRecord[];
+  products?: AdminProductRecord[];
 }
 
-interface ProductForm {
+interface ProductForm extends ProductPoliciesForm {
   name: string;
   description: string;
   price: string;
@@ -57,9 +79,19 @@ interface ProductForm {
   featured: boolean;
   materialInfo: string;
   manufacturingInfo: string;
+  primaryMaterial: GstMaterialKey;
   colorName: string;
   colorHex: string;
+  hsnCode: string;
+  gstRatePercent: string;
+  hsnManualOverride: boolean;
+  gstRateManualOverride: boolean;
   stockQuantity: string;
+  keyFeatures: string[];
+  specifications: ProductSpecification[];
+  whatsIncluded: string[];
+  faqs: ProductFaq[];
+  relatedProductIds: string[];
 }
 
 function isNearBottom(): boolean {
@@ -78,6 +110,16 @@ function toFullHex(value: string): string | null {
     return `#${digits[0]}${digits[0]}${digits[1]}${digits[1]}${digits[2]}${digits[2]}`;
   }
   return `#${digits}`;
+}
+
+function parsePeriodDays(input: string, label: string): number | null | string {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const value = Number(trimmed);
+  if (!Number.isInteger(value) || value < 1 || value > 365) {
+    return `${label} must be a whole number between 1 and 365.`;
+  }
+  return value;
 }
 
 function buildPayload(form: ProductForm): UpdateProductInput | string {
@@ -100,6 +142,19 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     return 'Stock quantity must be a whole number of 0 or more.';
   }
 
+  const hsnCode = form.hsnCode.trim();
+  if (hsnCode && !/^\d{4,8}$/.test(hsnCode)) {
+    return 'HSN code must be 4 to 8 digits.';
+  }
+
+  let gstRatePercent: number | null = null;
+  if (form.gstRatePercent.trim()) {
+    gstRatePercent = Number(form.gstRatePercent);
+    if (!Number.isFinite(gstRatePercent) || gstRatePercent < 0 || gstRatePercent > 100) {
+      return 'GST rate must be between 0 and 100.';
+    }
+  }
+
   const colorName = form.colorName.trim();
   const colorHexInput = form.colorHex.trim();
   let color: UpdateProductInput['color'] = null;
@@ -109,6 +164,36 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     const hex = toFullHex(colorHexInput);
     if (!hex) return 'Hex code must look like #fff or #ffffff.';
     color = { name: colorName, hex };
+  }
+
+  const returnPeriodDays = parsePeriodDays(form.returnPeriodDays, 'Return period');
+  if (typeof returnPeriodDays === 'string') return returnPeriodDays;
+  if (form.returnAllowed && returnPeriodDays === null) {
+    return 'Return period is required when returns are allowed.';
+  }
+  const exchangePeriodDays = parsePeriodDays(form.exchangePeriodDays, 'Exchange period');
+  if (typeof exchangePeriodDays === 'string') return exchangePeriodDays;
+  if (form.exchangeAllowed && exchangePeriodDays === null) {
+    return 'Exchange period is required when exchanges are allowed.';
+  }
+
+  const keyFeatures = form.keyFeatures.map((entry) => entry.trim()).filter(Boolean);
+  const whatsIncluded = form.whatsIncluded.map((entry) => entry.trim()).filter(Boolean);
+  const specifications: ProductSpecification[] = [];
+  for (const item of form.specifications) {
+    const label = item.label.trim();
+    const value = item.value.trim();
+    if (!label && !value) continue;
+    if (!label || !value) return 'Each specification needs both a label and a value.';
+    specifications.push({ label, value });
+  }
+  const faqs: ProductFaq[] = [];
+  for (const faq of form.faqs) {
+    const question = faq.question.trim();
+    const answer = faq.answer.trim();
+    if (!question && !answer) continue;
+    if (!question || !answer) return 'Each FAQ needs both a question and an answer.';
+    faqs.push({ question, answer });
   }
 
   return {
@@ -124,8 +209,22 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     featured: form.featured,
     materialInfo: form.materialInfo.trim(),
     manufacturingInfo: form.manufacturingInfo.trim(),
+    primaryMaterial: form.primaryMaterial,
     color,
     stockQuantity,
+    keyFeatures,
+    specifications,
+    whatsIncluded,
+    deliveryInfo: form.deliveryInfo.trim(),
+    returnAllowed: form.returnAllowed,
+    returnPeriodDays,
+    exchangeAllowed: form.exchangeAllowed,
+    exchangePeriodDays,
+    warrantyInfo: form.warrantyInfo.trim(),
+    faqs,
+    hsnCode: hsnCode || null,
+    gstRatePercent,
+    relatedProducts: form.relatedProductIds,
   };
 }
 
@@ -133,25 +232,64 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
  * Full product editor with a sticky section index. Scrolling updates the active
  * section, and clicking an index item jumps to that section.
  */
-export default function ProductEditor({ product, categories, collections }: ProductEditorProps) {
+export default function ProductEditor({
+  product,
+  categories,
+  collections,
+  products = [],
+}: ProductEditorProps) {
   const router = useRouter();
-  const [form, setForm] = useState<ProductForm>(() => ({
-    name: product.name,
-    description: product.description,
-    price: String(product.price),
-    compareAtPrice: product.compareAtPrice != null ? String(product.compareAtPrice) : '',
-    images: product.images,
-    hoverImage: product.hoverImage ?? null,
-    categoryIds: product.categories.map((category) => category.id),
-    collectionIds: product.collections.map((collection) => collection.id),
-    status: product.status,
-    featured: product.featured,
-    materialInfo: product.materialInfo ?? '',
-    manufacturingInfo: product.manufacturingInfo ?? '',
-    colorName: product.color?.name ?? '',
-    colorHex: product.color?.hex ?? '',
-    stockQuantity: String(product.stockQuantity ?? 0),
-  }));
+  const [form, setForm] = useState<ProductForm>(() => {
+    const primaryMaterial =
+      product.primaryMaterial && isGstMaterialKey(product.primaryMaterial)
+        ? product.primaryMaterial
+        : DEFAULT_GST_MATERIAL_KEY;
+    const mapping = getGstMaterialMapping(primaryMaterial);
+    const storedHsnCode = product.hsnCode?.trim() ?? '';
+    const storedGstRate = product.gstRatePercent;
+    return {
+      name: product.name,
+      description: product.description,
+      price: String(product.price),
+      compareAtPrice: product.compareAtPrice != null ? String(product.compareAtPrice) : '',
+      images: product.images,
+      hoverImage: product.hoverImage ?? null,
+      categoryIds: product.categories.map((category) => category.id),
+      collectionIds: product.collections.map((collection) => collection.id),
+      status: product.status,
+      featured: product.featured,
+      materialInfo: product.materialInfo ?? '',
+      manufacturingInfo: product.manufacturingInfo ?? '',
+      primaryMaterial,
+      colorName: product.color?.name ?? '',
+      colorHex: product.color?.hex ?? '',
+      hsnCode: storedHsnCode || mapping?.hsnCode || '',
+      gstRatePercent:
+        storedGstRate != null
+          ? String(storedGstRate)
+          : mapping?.gstRatePercent != null
+            ? String(mapping.gstRatePercent)
+            : '',
+      hsnManualOverride:
+        Boolean(storedHsnCode) && storedHsnCode !== (mapping?.hsnCode ?? ''),
+      gstRateManualOverride:
+        storedGstRate != null && storedGstRate !== mapping?.gstRatePercent,
+      stockQuantity: String(product.stockQuantity ?? 0),
+      keyFeatures: [...(product.keyFeatures ?? [])],
+      specifications: (product.specifications ?? []).map((item) => ({ ...item })),
+      whatsIncluded: [...(product.whatsIncluded ?? [])],
+      deliveryInfo: product.deliveryInfo ?? '',
+      returnAllowed: product.returnAllowed ?? false,
+      returnPeriodDays:
+        product.returnPeriodDays != null ? String(product.returnPeriodDays) : '',
+      exchangeAllowed: product.exchangeAllowed ?? false,
+      exchangePeriodDays:
+        product.exchangePeriodDays != null ? String(product.exchangePeriodDays) : '',
+      warrantyInfo: product.warrantyInfo ?? '',
+      faqs: (product.faqs ?? []).map((faq) => ({ ...faq })),
+      relatedProductIds: [...(product.relatedProducts ?? [])],
+    };
+  });
   const [activeSection, setActiveSection] = useState<SectionId>(FIRST_SECTION);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -220,6 +358,48 @@ export default function ProductEditor({ product, categories, collections }: Prod
       scrollLockRef.current = null;
     }, 1500);
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const selectedGstMapping = getGstMaterialMapping(form.primaryMaterial);
+  const hsnStatus = form.hsnManualOverride
+    ? 'HSN: manual override'
+    : selectedGstMapping?.hsnCode
+      ? 'HSN: default suggestion'
+      : 'HSN: not configured';
+  const gstRateStatus = form.gstRateManualOverride
+    ? 'GST: manual override'
+    : selectedGstMapping?.gstRatePercent != null
+      ? 'GST: default suggestion'
+      : 'GST: not configured';
+
+  const handlePrimaryMaterialChange = (primaryMaterial: GstMaterialKey) => {
+    setForm((prev) => {
+      const mapping = getGstMaterialMapping(primaryMaterial);
+      return {
+        ...prev,
+        primaryMaterial,
+        hsnCode: prev.hsnManualOverride ? prev.hsnCode : mapping?.hsnCode ?? '',
+        gstRatePercent: prev.gstRateManualOverride
+          ? prev.gstRatePercent
+          : mapping?.gstRatePercent != null
+            ? String(mapping.gstRatePercent)
+            : '',
+      };
+    });
+  };
+
+  const handleResetGstDefaults = () => {
+    setForm((prev) => {
+      const mapping = getGstMaterialMapping(prev.primaryMaterial);
+      return {
+        ...prev,
+        hsnCode: mapping?.hsnCode ?? '',
+        gstRatePercent:
+          mapping?.gstRatePercent != null ? String(mapping.gstRatePercent) : '',
+        hsnManualOverride: false,
+        gstRateManualOverride: false,
+      };
+    });
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -318,6 +498,7 @@ export default function ProductEditor({ product, categories, collections }: Prod
                   <Select
                     className="w-full"
                     value={form.status}
+                    aria-label="Status"
                     onChange={(event) =>
                       setForm((prev) => ({ ...prev, status: event.target.value as ProductStatus }))
                     }
@@ -395,7 +576,7 @@ export default function ProductEditor({ product, categories, collections }: Prod
               <h2 className="text-lg font-semibold">Pricing & stock</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium">Price (INR)</span>
+                  <span className="text-sm font-medium">Price (INR, incl. GST &amp; shipping)</span>
                   <TextInput
                     type="number"
                     min="0"
@@ -404,6 +585,9 @@ export default function ProductEditor({ product, categories, collections }: Prod
                     onChange={(event) => setForm((prev) => ({ ...prev, price: event.target.value }))}
                     placeholder="0.00"
                   />
+                  <p className="text-xs text-base-content/60">
+                    Final customer price inclusive of applicable GST and shipping.
+                  </p>
                 </div>
 
                 <div className="flex flex-col gap-2">
@@ -485,6 +669,38 @@ export default function ProductEditor({ product, categories, collections }: Prod
               </div>
             </div>
           </section>
+
+          <ProductFeaturesSection
+            keyFeatures={form.keyFeatures}
+            specifications={form.specifications}
+            whatsIncluded={form.whatsIncluded}
+            onKeyFeaturesChange={(keyFeatures) =>
+              setForm((prev) => ({ ...prev, keyFeatures }))
+            }
+            onSpecificationsChange={(specifications) =>
+              setForm((prev) => ({ ...prev, specifications }))
+            }
+            onWhatsIncludedChange={(whatsIncluded) =>
+              setForm((prev) => ({ ...prev, whatsIncluded }))
+            }
+          />
+
+          <ProductPoliciesSection
+            value={{
+              deliveryInfo: form.deliveryInfo,
+              returnAllowed: form.returnAllowed,
+              returnPeriodDays: form.returnPeriodDays,
+              exchangeAllowed: form.exchangeAllowed,
+              exchangePeriodDays: form.exchangePeriodDays,
+              warrantyInfo: form.warrantyInfo,
+            }}
+            onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+          />
+
+          <ProductFaqsSection
+            faqs={form.faqs}
+            onChange={(faqs) => setForm((prev) => ({ ...prev, faqs }))}
+          />
 
           <section id="images" className="card bg-base-100 border border-base-300 scroll-mt-6">
             <div className="card-body gap-4">
@@ -571,6 +787,15 @@ export default function ProductEditor({ product, categories, collections }: Prod
             </div>
           </section>
 
+          <ProductRelatedSection
+            products={products}
+            currentProductId={product.id}
+            selectedIds={form.relatedProductIds}
+            onChange={(relatedProductIds) =>
+              setForm((prev) => ({ ...prev, relatedProductIds }))
+            }
+          />
+
           <section id="organization" className="card bg-base-100 border border-base-300 scroll-mt-6">
             <div className="card-body gap-4">
               <h2 className="text-lg font-semibold">Categories & collections</h2>
@@ -623,6 +848,99 @@ export default function ProductEditor({ product, categories, collections }: Prod
                       />
                     ))}
                   </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="gst" className="card bg-base-100 border border-base-300 scroll-mt-6">
+            <div className="card-body gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-lg font-semibold">GST &amp; HSN</h2>
+                  <p className="text-sm text-base-content/70">
+                    Provisional suggestions only. Material selection is not a definitive legal
+                    classification; confirm the HSN code and GST rate before invoicing.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={handleResetGstDefaults}
+                >
+                  Reset to material defaults
+                </Button>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium">Primary material</span>
+                <Select
+                  className="w-full"
+                  value={form.primaryMaterial}
+                  aria-label="Primary material"
+                  onChange={(event) =>
+                    handlePrimaryMaterialChange(event.target.value as GstMaterialKey)
+                  }
+                >
+                  {GST_MATERIAL_MAPPINGS.map((mapping) => (
+                    <option key={mapping.key} value={mapping.key}>
+                      {mapping.label}
+                    </option>
+                  ))}
+                </Select>
+                {form.primaryMaterial === 'other' && (
+                  <p className="text-xs text-base-content/60">
+                    Other has no predefined HSN or GST rate. Configure both manually.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium">HSN code</span>
+                  <TextInput
+                    type="text"
+                    inputMode="numeric"
+                    value={form.hsnCode}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        hsnCode: event.target.value,
+                        hsnManualOverride: true,
+                      }))
+                    }
+                    placeholder="4 to 8 digits"
+                    aria-label="HSN code"
+                    aria-describedby="hsn-status"
+                  />
+                  <p id="hsn-status" className="text-xs text-base-content/60">
+                    {hsnStatus}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm font-medium">GST rate %</span>
+                  <TextInput
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={form.gstRatePercent}
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        gstRatePercent: event.target.value,
+                        gstRateManualOverride: true,
+                      }))
+                    }
+                    placeholder="e.g. 18"
+                    aria-label="GST rate percent"
+                    aria-describedby="gst-status"
+                  />
+                  <p id="gst-status" className="text-xs text-base-content/60">
+                    {gstRateStatus}
+                  </p>
                 </div>
               </div>
             </div>

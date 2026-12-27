@@ -7,6 +7,7 @@ import Button from '@/frontend/components/Button';
 import { clearCart, removeItem, setQuantity } from '@/frontend/store/actions/cart.actions';
 import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
 import { formatPrice } from './format';
+import GstBreakdown from './GstBreakdown';
 
 /** Full cart page with line items and a checkout placeholder. */
 export default function CartView() {
@@ -101,13 +102,16 @@ export default function CartView() {
       </div>
 
       <div className="card bg-base-200 mt-8">
-        <div className="card-body">
-          <div className="flex justify-between text-lg font-semibold">
-            <span>Subtotal</span>
-            <span>{formatPrice(subtotal)}</span>
-          </div>
-          <p className="text-sm text-base-content/60">Shipping and taxes calculated at checkout.</p>
-          <div className="card-actions justify-end mt-4">
+        <div className="card-body gap-4">
+          <h2 className="font-semibold">Order summary</h2>
+          <GstBreakdown
+            total={subtotal}
+            items={items.map((item) => ({
+              totalPrice: item.price * item.quantity,
+              gstRatePercent: item.gstRatePercent,
+            }))}
+          />
+          <div className="card-actions justify-end">
             <Button href="/shop" variant="outline">
               Continue Shopping
             </Button>

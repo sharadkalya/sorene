@@ -61,6 +61,9 @@ export async function updateCustomerProfile(
   if (isRecord(input) && 'email' in input) {
     patch.email = parsed.data.email ?? '';
   }
+  if (isRecord(input) && 'gstin' in input) {
+    patch.gstin = parsed.data.gstin ?? '';
+  }
 
   const customer = await repoUpdateProfile(customerId, patch);
   if (!customer) {

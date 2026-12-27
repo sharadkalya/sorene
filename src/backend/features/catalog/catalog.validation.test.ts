@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GST_MATERIAL_KEYS } from '@/common/gst/gst-material-mappings';
 import {
   categoryInputSchema,
   productCreateSchema,
@@ -39,6 +40,7 @@ describe('catalog validation', () => {
       expect(result.data.description).toBe('');
       expect(result.data.price).toBe(0);
       expect(result.data.status).toBe('draft');
+      expect(result.data.primaryMaterial).toBe('artificial_leather');
       expect(result.data.categories).toEqual([]);
       expect(result.data.collections).toEqual([]);
     }
@@ -190,5 +192,149 @@ describe('catalog validation', () => {
       color: { name: ' ', hex: '#fff' },
     });
     expect(noName.success).toBe(false);
+  });
+
+  it('defaults new product return and exchange policies', () => {
+    const result = productCreateSchema.safeParse({ name: 'Bag' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.returnAllowed).toBe(true);
+      expect(result.data.returnPeriodDays).toBe(7);
+      expect(result.data.exchangeAllowed).toBe(true);
+      expect(result.data.exchangePeriodDays).toBe(7);
+      expect(result.data.keyFeatures).toEqual([]);
+      expect(result.data.specifications).toEqual([]);
+      expect(result.data.faqs).toEqual([]);
+      expect(result.data.relatedProducts).toEqual([]);
+    }
+  });
+
+  it('accepts an optional HSN code and product-specific GST rate', () => {
+    const result = productCreateSchema.safeParse({
+      name: 'Bag',
+      hsnCode: '42022110',
+      gstRatePercent: 12,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.hsnCode).toBe('42022110');
+      expect(result.data.gstRatePercent).toBe(12);
+    }
+  });
+
+  it('accepts every configured primary material and rejects unknown ones', () => {
+    for (const primaryMaterial of GST_MATERIAL_KEYS) {
+      const result = productCreateSchema.safeParse({ name: 'Bag', primaryMaterial });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.primaryMaterial).toBe(primaryMaterial);
+      }
+    }
+
+    expect(
+      productCreateSchema.safeParse({ name: 'Bag', primaryMaterial: 'silk' }).success,
+    ).toBe(false);
+    expect(
+      productUpdateSchema.safeParse({ primaryMaterial: 'silk' }).success,
+    ).toBe(false);
+  });
+
+  it('allows valid manual HSN and GST overrides independent of the material mapping', () => {
+    const result = productCreateSchema.safeParse({
+      name: 'Bag',
+      primaryMaterial: 'cotton',
+      hsnCode: '42022210',
+      gstRatePercent: 18,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.primaryMaterial).toBe('cotton');
+      expect(result.data.hsnCode).toBe('42022210');
+      expect(result.data.gstRatePercent).toBe(18);
+    }
+  });
+
+  it('treats blank or null HSN and GST rate as clearing the value', () => {
+    const created = productCreateSchema.safeParse({
+      name: 'Bag',
+      hsnCode: '',
+      gstRatePercent: '',
+    });
+    expect(created.success).toBe(true);
+    if (created.success) {
+      expect(created.data.hsnCode).toBeNull();
+      expect(created.data.gstRatePercent).toBeNull();
+    }
+
+    const updated = productUpdateSchema.safeParse({
+      hsnCode: null,
+      gstRatePercent: null,
+    });
+    expect(updated.success).toBe(true);
+    if (updated.success) {
+      expect(updated.data).toEqual({ hsnCode: null, gstRatePercent: null });
+    }
+  });
+
+  it('rejects malformed HSN codes and out-of-range GST rates', () => {
+    expect(productCreateSchema.safeParse({ name: 'Bag', hsnCode: '123' }).success).toBe(false);
+    expect(productCreateSchema.safeParse({ name: 'Bag', hsnCode: 'ABCD' }).success).toBe(false);
+    expect(productCreateSchema.safeParse({ name: 'Bag', gstRatePercent: -1 }).success).toBe(false);
+    expect(productCreateSchema.safeParse({ name: 'Bag', gstRatePercent: 101 }).success).toBe(false);
+  });
+
+  it('accepts richer product information', () => {
+    const result = productCreateSchema.safeParse({
+      name: 'Bag',
+      keyFeatures: ['Structured silhouette'],
+      specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+      whatsIncluded: ['Dust bag'],
+      deliveryInfo: 'Ships in 3 days',
+      returnAllowed: false,
+      returnPeriodDays: 7,
+      exchangeAllowed: true,
+      exchangePeriodDays: 10,
+      warrantyInfo: '6 month warranty',
+      faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+      relatedProducts: ['507f1f77bcf86cd799439011'],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects enabled return or exchange policies without a period', () => {
+    const noReturnPeriod = productCreateSchema.safeParse({
+      name: 'Bag',
+      returnAllowed: true,
+      returnPeriodDays: null,
+    });
+    expect(noReturnPeriod.success).toBe(false);
+
+    const noExchangePeriod = productCreateSchema.safeParse({
+      name: 'Bag',
+      exchangeAllowed: true,
+      exchangePeriodDays: null,
+    });
+    expect(noExchangePeriod.success).toBe(false);
+  });
+
+  it('rejects invalid policy periods, specifications and FAQs', () => {
+    expect(
+      productCreateSchema.safeParse({ name: 'Bag', returnPeriodDays: 0 }).success,
+    ).toBe(false);
+    expect(
+      productCreateSchema.safeParse({ name: 'Bag', exchangePeriodDays: 366 }).success,
+    ).toBe(false);
+    expect(
+      productCreateSchema.safeParse({
+        name: 'Bag',
+        specifications: [{ label: 'Dimensions', value: '' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      productCreateSchema.safeParse({
+        name: 'Bag',
+        faqs: [{ question: 'Question', answer: '' }],
+      }).success,
+    ).toBe(false);
   });
 });

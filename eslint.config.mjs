@@ -48,6 +48,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated test coverage output:
     "coverage/**",
+    // Reference landing-page source and assets copied into the app:
+    "sorvene-website/**",
   ]),
 ]);
 

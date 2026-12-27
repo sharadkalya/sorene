@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import {
+  DEFAULT_GST_MATERIAL_KEY,
+  GST_MATERIAL_KEYS,
+  GST_RATE_MAX_PERCENT,
+  GST_RATE_MIN_PERCENT,
+  HSN_CODE_PATTERN,
+} from '@/common/gst/gst-material-mappings';
 import { PRODUCT_STATUSES } from '@/common/product-status';
 import {
   STOREFRONT_PRICE_FILTER_MAX,
@@ -79,23 +86,163 @@ const productColorField = z
       .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Hex code must look like #fff or #ffffff'),
   })
   .nullable();
+const productKeyFeaturesField = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, 'Key feature cannot be empty')
+      .max(300, 'Key feature cannot exceed 300 characters'),
+  )
+  .max(20, 'A product can have at most 20 key features');
+const productSpecificationsField = z
+  .array(
+    z.object({
+      label: z
+        .string()
+        .trim()
+        .min(1, 'Specification label is required')
+        .max(120, 'Specification label cannot exceed 120 characters'),
+      value: z
+        .string()
+        .trim()
+        .min(1, 'Specification value is required')
+        .max(500, 'Specification value cannot exceed 500 characters'),
+    }),
+  )
+  .max(30, 'A product can have at most 30 specifications');
+const productWhatsIncludedField = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1, 'Included item cannot be empty')
+      .max(300, 'Included item cannot exceed 300 characters'),
+  )
+  .max(30, 'A product can list at most 30 included items');
+const productDeliveryInfoField = z
+  .string()
+  .trim()
+  .max(2000, 'Delivery info cannot exceed 2000 characters');
+const productReturnAllowedField = z.boolean();
+const productExchangeAllowedField = z.boolean();
+const productReturnPeriodDaysField = z.union([
+  z.coerce
+    .number()
+    .int('Return period must be a whole number of days')
+    .min(1, 'Return period must be at least 1 day')
+    .max(365, 'Return period cannot exceed 365 days'),
+  z.null(),
+]);
+const productExchangePeriodDaysField = z.union([
+  z.coerce
+    .number()
+    .int('Exchange period must be a whole number of days')
+    .min(1, 'Exchange period must be at least 1 day')
+    .max(365, 'Exchange period cannot exceed 365 days'),
+  z.null(),
+]);
+const productWarrantyInfoField = z
+  .string()
+  .trim()
+  .max(2000, 'Warranty info cannot exceed 2000 characters');
+const productPrimaryMaterialField = z.enum(GST_MATERIAL_KEYS);
+const productHsnCodeField = z.preprocess(
+  (value) => (value === '' ? null : value),
+  z
+    .union([
+      z
+        .string()
+        .trim()
+        .regex(HSN_CODE_PATTERN, 'HSN code must be 4 to 8 digits'),
+      z.null(),
+    ])
+    .optional(),
+);
+const productGstRateField = z.preprocess(
+  (value) => {
+    if (value === '' || value === null) return null;
+    if (typeof value === 'string') return Number(value);
+    return value;
+  },
+  z
+    .union([
+      z
+        .number()
+        .finite('GST rate must be a number')
+        .min(GST_RATE_MIN_PERCENT, 'GST rate cannot be negative')
+        .max(GST_RATE_MAX_PERCENT, 'GST rate cannot exceed 100'),
+      z.null(),
+    ])
+    .optional(),
+);
+const productFaqsField = z
+  .array(
+    z.object({
+      question: z
+        .string()
+        .trim()
+        .min(1, 'FAQ question is required')
+        .max(300, 'FAQ question cannot exceed 300 characters'),
+      answer: z
+        .string()
+        .trim()
+        .min(1, 'FAQ answer is required')
+        .max(2000, 'FAQ answer cannot exceed 2000 characters'),
+    }),
+  )
+  .max(20, 'A product can have at most 20 FAQs');
+const productRelatedProductsField = z
+  .array(z.string().trim().min(1, 'Related product id is required'))
+  .max(12, 'A product can have at most 12 related products');
 
-export const productCreateSchema = z.object({
-  name: productNameField,
-  description: productDescriptionField.default(''),
-  price: productPriceField.default(0),
-  compareAtPrice: productCompareAtPriceField.optional(),
-  images: productImagesField.default([]),
-  hoverImage: productHoverImageField.optional(),
-  categories: productCategoriesField.default([]),
-  collections: productCollectionsField.default([]),
-  status: productStatusField.default('draft'),
-  featured: productFeaturedField.default(false),
-  materialInfo: productMaterialInfoField.optional(),
-  manufacturingInfo: productManufacturingInfoField.optional(),
-  color: productColorField.optional(),
-  stockQuantity: productStockQuantityField.default(0),
-});
+export const productCreateSchema = z
+  .object({
+    name: productNameField,
+    description: productDescriptionField.default(''),
+    price: productPriceField.default(0),
+    compareAtPrice: productCompareAtPriceField.optional(),
+    images: productImagesField.default([]),
+    hoverImage: productHoverImageField.optional(),
+    categories: productCategoriesField.default([]),
+    collections: productCollectionsField.default([]),
+    status: productStatusField.default('draft'),
+    featured: productFeaturedField.default(false),
+    materialInfo: productMaterialInfoField.optional(),
+    manufacturingInfo: productManufacturingInfoField.optional(),
+    primaryMaterial: productPrimaryMaterialField.default(DEFAULT_GST_MATERIAL_KEY),
+    color: productColorField.optional(),
+    stockQuantity: productStockQuantityField.default(0),
+    keyFeatures: productKeyFeaturesField.default([]),
+    specifications: productSpecificationsField.default([]),
+    whatsIncluded: productWhatsIncludedField.default([]),
+    deliveryInfo: productDeliveryInfoField.default(''),
+    returnAllowed: productReturnAllowedField.default(true),
+    returnPeriodDays: productReturnPeriodDaysField.default(7),
+    exchangeAllowed: productExchangeAllowedField.default(true),
+    exchangePeriodDays: productExchangePeriodDaysField.default(7),
+    warrantyInfo: productWarrantyInfoField.default(''),
+    faqs: productFaqsField.default([]),
+    hsnCode: productHsnCodeField,
+    gstRatePercent: productGstRateField,
+    relatedProducts: productRelatedProductsField.default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (data.returnAllowed && data.returnPeriodDays === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['returnPeriodDays'],
+        message: 'Return period is required when returns are allowed.',
+      });
+    }
+    if (data.exchangeAllowed && data.exchangePeriodDays === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['exchangePeriodDays'],
+        message: 'Exchange period is required when exchanges are allowed.',
+      });
+    }
+  });
 
 export const productUpdateSchema = z.object({
   name: productNameField.optional(),
@@ -110,8 +257,22 @@ export const productUpdateSchema = z.object({
   featured: productFeaturedField.optional(),
   materialInfo: productMaterialInfoField.optional(),
   manufacturingInfo: productManufacturingInfoField.optional(),
+  primaryMaterial: productPrimaryMaterialField.optional(),
   color: productColorField.optional(),
   stockQuantity: productStockQuantityField.optional(),
+  keyFeatures: productKeyFeaturesField.optional(),
+  specifications: productSpecificationsField.optional(),
+  whatsIncluded: productWhatsIncludedField.optional(),
+  deliveryInfo: productDeliveryInfoField.optional(),
+  returnAllowed: productReturnAllowedField.optional(),
+  returnPeriodDays: productReturnPeriodDaysField.optional(),
+  exchangeAllowed: productExchangeAllowedField.optional(),
+  exchangePeriodDays: productExchangePeriodDaysField.optional(),
+  warrantyInfo: productWarrantyInfoField.optional(),
+  faqs: productFaqsField.optional(),
+  hsnCode: productHsnCodeField,
+  gstRatePercent: productGstRateField,
+  relatedProducts: productRelatedProductsField.optional(),
 });
 
 export type CategoryInput = z.infer<typeof categoryInputSchema>;

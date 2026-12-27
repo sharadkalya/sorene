@@ -14,6 +14,7 @@ export interface ICustomer {
   phone: string;
   name?: string;
   email?: string;
+  gstin?: string;
   profilePicUrl?: string;
   wishlist?: string[];
   addresses: ICustomerAddress[];
@@ -46,6 +47,15 @@ const CustomerSchema = new mongoose.Schema<ICustomer>(
       trim: true,
       lowercase: true,
       match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+    },
+    gstin: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      match: [
+        /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
+        'Please provide a valid GSTIN',
+      ],
     },
     profilePicUrl: { type: String, default: '' },
     wishlist: { type: [String], default: [] },

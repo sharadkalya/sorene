@@ -527,13 +527,21 @@
 
 /* ── FOOTER ── */
 .footer {
-  padding: 60px 52px;
+  padding: 48px 52px;
   border-top-width: 1px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+
+.fFooterRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 9px;
-  letter-spacing: 0.2em;
+  gap: 16px;
+  width: 100%;
 }
 
 .fLogo {
@@ -546,9 +554,17 @@
   gap: 28px;
 }
 
-.fSocial a {
+.fSocial a,
+.fLinks a {
   text-decoration: none;
   transition: color 0.3s;
+}
+
+.fLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  width: 100%;
 }
 
 /* ── ANIMATIONS ── */
@@ -596,6 +612,14 @@
     padding: 60px 28px;
   }
   
+  .footer {
+    padding: 40px 28px;
+  }
+
+  .fFooterRow {
+    flex-wrap: wrap;
+  }
+
   .aboutGrid,
   .contactSplit {
     grid-template-columns: 1fr;

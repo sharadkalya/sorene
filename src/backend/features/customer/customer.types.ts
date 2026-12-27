@@ -16,6 +16,7 @@ export interface CustomerRecord {
   phone: string;
   name?: string;
   email?: string;
+  gstin?: string;
   profilePicUrl: string;
   addresses: AddressRecord[];
   createdAt: string;
@@ -32,4 +33,5 @@ export type NewAddress = Omit<AddressRecord, 'id'>;
 export interface ProfileUpdateInput {
   name?: string;
   email?: string;
+  gstin?: string;
 }

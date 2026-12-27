@@ -34,10 +34,31 @@ const product: AdminProductRecord = {
   featured: false,
   materialInfo: '',
   manufacturingInfo: '',
+  primaryMaterial: 'artificial_leather',
   color: null,
   stockQuantity: 5,
+  keyFeatures: [],
+  specifications: [],
+  whatsIncluded: [],
+  deliveryInfo: '',
+  returnAllowed: false,
+  returnPeriodDays: null,
+  exchangeAllowed: false,
+  exchangePeriodDays: null,
+  warrantyInfo: '',
+  faqs: [],
+  hsnCode: null,
+  gstRatePercent: null,
+  relatedProducts: [],
   createdAt: '',
   updatedAt: '',
+};
+
+const relatedProduct: AdminProductRecord = {
+  ...product,
+  id: 'p2',
+  name: 'The Sling Bag',
+  slug: 'the-sling-bag',
 };
 
 const category = {
@@ -62,9 +83,17 @@ function flushAnimationFrames() {
   });
 }
 
-function renderEditor(overrides: Partial<AdminProductRecord> = {}) {
+function renderEditor(
+  overrides: Partial<AdminProductRecord> = {},
+  products: AdminProductRecord[] = [],
+) {
   const view = render(
-    <ProductEditor product={{ ...product, ...overrides }} categories={[category]} collections={[]} />,
+    <ProductEditor
+      product={{ ...product, ...overrides }}
+      categories={[category]}
+      collections={[]}
+      products={products}
+    />,
   );
   flushAnimationFrames();
   return view;
@@ -161,9 +190,9 @@ describe('ProductEditor', () => {
     });
     flushAnimationFrames();
 
-    expect(
-      screen.getByRole('button', { name: 'Categories & collections' }).getAttribute('aria-current'),
-    ).toBe('location');
+    expect(screen.getByRole('button', { name: 'GST & HSN' }).getAttribute('aria-current')).toBe(
+      'location',
+    );
   });
 
   it('saves the full product payload', async () => {
@@ -192,6 +221,36 @@ describe('ProductEditor', () => {
     expect(mocks.refresh).toHaveBeenCalled();
   });
 
+  it('loads and saves optional HSN code and GST rate', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({ hsnCode: '42022110', gstRatePercent: 12 });
+
+    expect((screen.getByPlaceholderText('4 to 8 digits') as HTMLInputElement).value).toBe(
+      '42022110',
+    );
+    expect((screen.getByPlaceholderText('e.g. 18') as HTMLInputElement).value).toBe('12');
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. 18'), { target: { value: '5' } });
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ hsnCode: '42022110', gstRatePercent: 5 }),
+    );
+  });
+
+  it('validates HSN and GST rate before saving', async () => {
+    renderEditor();
+    fireEvent.change(screen.getByPlaceholderText('4 to 8 digits'), { target: { value: '12' } });
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    expect(await screen.findByText('HSN code must be 4 to 8 digits.')).toBeTruthy();
+    expect(mocks.updateProduct).not.toHaveBeenCalled();
+  });
+
   it('shows validation errors before saving', async () => {
     renderEditor();
 
@@ -207,7 +266,7 @@ describe('ProductEditor', () => {
     mocks.updateProduct.mockResolvedValue(product);
     renderEditor();
 
-    const status = screen.getByRole('combobox') as HTMLSelectElement;
+    const status = screen.getByRole('combobox', { name: 'Status' }) as HTMLSelectElement;
     expect(screen.getByRole('option', { name: 'Draft' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Published' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Out of stock' })).toBeTruthy();
@@ -298,6 +357,187 @@ describe('ProductEditor', () => {
     expect(mocks.updateProduct).toHaveBeenCalledWith(
       'p1',
       expect.objectContaining({ color: { name: 'Sun bright', hex: '#ffffff' } }),
+    );
+  });
+
+  it('loads and saves richer product information and related products', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor(
+      {
+        keyFeatures: ['Structured silhouette'],
+        specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+        whatsIncluded: ['Dust bag'],
+        deliveryInfo: 'Ships in 3 days',
+        returnAllowed: true,
+        returnPeriodDays: 7,
+        exchangeAllowed: true,
+        exchangePeriodDays: 10,
+        warrantyInfo: '6 month warranty',
+        faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+        relatedProducts: [],
+      },
+      [product, relatedProduct],
+    );
+
+    expect((screen.getByLabelText('Key feature 1') as HTMLInputElement).value).toBe(
+      'Structured silhouette',
+    );
+    expect((screen.getByLabelText('Specification label 1') as HTMLInputElement).value).toBe(
+      'Dimensions',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add key feature' }));
+    fireEvent.change(screen.getByLabelText('Key feature 2'), {
+      target: { value: 'Hand-stitched edges' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove included item 1' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'The Sling Bag' }));
+    fireEvent.change(screen.getByPlaceholderText('Delivery details for this product'), {
+      target: { value: 'Delivery updated' },
+    });
+    fireEvent.change(screen.getByLabelText('Return period (days)'), {
+      target: { value: '5' },
+    });
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        keyFeatures: ['Structured silhouette', 'Hand-stitched edges'],
+        specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+        whatsIncluded: [],
+        deliveryInfo: 'Delivery updated',
+        returnAllowed: true,
+        returnPeriodDays: 5,
+        exchangeAllowed: true,
+        exchangePeriodDays: 10,
+        warrantyInfo: '6 month warranty',
+        faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+        relatedProducts: ['p2'],
+      }),
+    );
+  });
+
+  it('validates the return period when returns are enabled', async () => {
+    renderEditor();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Returns allowed/ }));
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    expect(
+      await screen.findByText('Return period is required when returns are allowed.'),
+    ).toBeTruthy();
+    expect(mocks.updateProduct).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProductEditor GST & HSN section', () => {
+  it('defaults to Artificial Leather with its suggested HSN and GST rate', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({ primaryMaterial: null, hsnCode: null, gstRatePercent: null });
+
+    const material = screen.getByRole('combobox', {
+      name: 'Primary material',
+    }) as HTMLSelectElement;
+    expect(material.value).toBe('artificial_leather');
+    expect(screen.getByRole('option', { name: 'Artificial Leather (PU / Faux)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Plastic sheet / PVC surface' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Textile / Polyester' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Cotton' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Jute' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Other' })).toBeTruthy();
+
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('42022210');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('18');
+    expect(screen.getByText('HSN: default suggestion')).toBeTruthy();
+    expect(screen.getByText('GST: default suggestion')).toBeTruthy();
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        primaryMaterial: 'artificial_leather',
+        hsnCode: '42022210',
+        gstRatePercent: 18,
+      }),
+    );
+  });
+
+  it('updates default suggestions when the material changes and clears them for Other', () => {
+    renderEditor();
+
+    const material = screen.getByRole('combobox', { name: 'Primary material' });
+    fireEvent.change(material, { target: { value: 'cotton' } });
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('42022220');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('5');
+
+    fireEvent.change(material, { target: { value: 'other' } });
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('');
+    expect(screen.getByText('HSN: not configured')).toBeTruthy();
+    expect(screen.getByText('GST: not configured')).toBeTruthy();
+  });
+
+  it('keeps manual overrides independently and resets to material defaults on request', () => {
+    renderEditor();
+
+    const material = screen.getByRole('combobox', { name: 'Primary material' });
+    fireEvent.change(screen.getByLabelText('HSN code'), { target: { value: '99999999' } });
+    expect(screen.getByText('HSN: manual override')).toBeTruthy();
+    expect(screen.getByText('GST: default suggestion')).toBeTruthy();
+
+    fireEvent.change(material, { target: { value: 'jute' } });
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('99999999');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('5');
+
+    fireEvent.change(screen.getByLabelText('GST rate percent'), { target: { value: '12' } });
+    fireEvent.change(material, { target: { value: 'textile_polyester' } });
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('99999999');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('12');
+    expect(screen.getByText('HSN: manual override')).toBeTruthy();
+    expect(screen.getByText('GST: manual override')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to material defaults' }));
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('42022290');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('18');
+    expect(screen.getByText('HSN: default suggestion')).toBeTruthy();
+    expect(screen.getByText('GST: default suggestion')).toBeTruthy();
+  });
+
+  it('loads and saves persisted material, HSN and GST overrides', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({
+      primaryMaterial: 'cotton',
+      hsnCode: '99999999',
+      gstRatePercent: 12,
+    });
+
+    expect(
+      (screen.getByRole('combobox', { name: 'Primary material' }) as HTMLSelectElement).value,
+    ).toBe('cotton');
+    expect((screen.getByLabelText('HSN code') as HTMLInputElement).value).toBe('99999999');
+    expect((screen.getByLabelText('GST rate percent') as HTMLInputElement).value).toBe('12');
+    expect(screen.getByText('HSN: manual override')).toBeTruthy();
+    expect(screen.getByText('GST: manual override')).toBeTruthy();
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        primaryMaterial: 'cotton',
+        hsnCode: '99999999',
+        gstRatePercent: 12,
+      }),
     );
   });
 });

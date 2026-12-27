@@ -3,6 +3,7 @@ export interface CartItem {
   name: string;
   price: number;
   image: string;
+  gstRatePercent?: number | null;
   quantity: number;
 }
 

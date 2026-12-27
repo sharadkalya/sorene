@@ -16,6 +16,7 @@ export interface AccountCustomer {
   phone: string;
   name?: string;
   email?: string;
+  gstin?: string;
   profilePicUrl: string;
   addresses: AccountAddress[];
 }

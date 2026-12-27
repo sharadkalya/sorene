@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createCategory,
   createProduct,
+  deleteProduct,
   getAdminProduct,
   getAdminProducts,
+  getRelatedProducts,
   getStorefrontCatalog,
   getStorefrontCatalogFromQuery,
   getStorefrontProductBySlug,
@@ -41,6 +43,9 @@ vi.mock('./catalog.repository', () => ({
   findCollectionsBySlugs: vi.fn(),
   findExistingCategoryIds: vi.fn(),
   findExistingCollectionIds: vi.fn(),
+  findExistingProductIds: vi.fn(),
+  listVisibleProductsByIds: vi.fn(),
+  removeRelatedProductFromProducts: vi.fn(),
   countActiveProductsByCategory: vi.fn(),
   countActiveProductsByCollection: vi.fn(),
 }));
@@ -71,8 +76,22 @@ const productRecord = {
   featured: false,
   materialInfo: '',
   manufacturingInfo: '',
+  primaryMaterial: 'artificial_leather' as const,
   color: null,
   stockQuantity: 0,
+  keyFeatures: [],
+  specifications: [],
+  whatsIncluded: [],
+  deliveryInfo: '',
+  returnAllowed: false,
+  returnPeriodDays: null,
+  exchangeAllowed: false,
+  exchangePeriodDays: null,
+  warrantyInfo: '',
+  faqs: [],
+  hsnCode: null,
+  gstRatePercent: null,
+  relatedProducts: [],
   createdAt: '',
   updatedAt: '',
 };
@@ -84,6 +103,8 @@ beforeEach(() => {
   vi.mocked(repo.countActiveProductsByCategory).mockResolvedValue({});
   vi.mocked(repo.countActiveProductsByCollection).mockResolvedValue({});
   vi.mocked(repo.listProducts).mockResolvedValue([]);
+  vi.mocked(repo.findExistingProductIds).mockResolvedValue([]);
+  vi.mocked(repo.listVisibleProductsByIds).mockResolvedValue([]);
 });
 
 describe('createCategory', () => {
@@ -200,6 +221,34 @@ describe('createProduct', () => {
     );
   });
 
+  it('persists optional HSN and product-specific GST rate without defaults', async () => {
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.createProduct).mockResolvedValue(productRecord);
+
+    await createProduct({ name: 'The Arch Bag' });
+    expect(repo.createProduct).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        primaryMaterial: 'artificial_leather',
+        hsnCode: null,
+        gstRatePercent: null,
+      }),
+    );
+
+    await createProduct({
+      name: 'The Arch Bag',
+      primaryMaterial: 'cotton',
+      hsnCode: '42022110',
+      gstRatePercent: 12,
+    });
+    expect(repo.createProduct).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        primaryMaterial: 'cotton',
+        hsnCode: '42022110',
+        gstRatePercent: 12,
+      }),
+    );
+  });
+
   it('normalizes and persists the product color', async () => {
     vi.mocked(repo.findExistingCategoryIds).mockResolvedValue([]);
     vi.mocked(repo.findExistingCollectionIds).mockResolvedValue([]);
@@ -253,6 +302,62 @@ describe('createProduct', () => {
 
     expect(repo.createProduct).not.toHaveBeenCalled();
   });
+
+  it('applies return and exchange defaults to newly created products', async () => {
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.createProduct).mockResolvedValue(productRecord);
+
+    await createProduct({ name: 'The Arch Bag' });
+
+    expect(repo.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        returnAllowed: true,
+        returnPeriodDays: 7,
+        exchangeAllowed: true,
+        exchangePeriodDays: 7,
+      }),
+    );
+  });
+
+  it('persists richer product information and dedupes related products', async () => {
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.findExistingProductIds).mockResolvedValue(['p2']);
+    vi.mocked(repo.createProduct).mockResolvedValue(productRecord);
+
+    await createProduct({
+      name: 'The Arch Bag',
+      keyFeatures: ['Structured silhouette'],
+      specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+      whatsIncluded: ['Dust bag'],
+      deliveryInfo: 'Ships in 3 days',
+      warrantyInfo: '6 month warranty',
+      faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+      relatedProducts: ['p2', 'p2'],
+    });
+
+    expect(repo.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keyFeatures: ['Structured silhouette'],
+        specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+        whatsIncluded: ['Dust bag'],
+        deliveryInfo: 'Ships in 3 days',
+        warrantyInfo: '6 month warranty',
+        faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+        relatedProducts: ['p2'],
+      }),
+    );
+  });
+
+  it('rejects related products that do not exist', async () => {
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.findExistingProductIds).mockResolvedValue([]);
+
+    await expect(
+      createProduct({ name: 'The Arch Bag', relatedProducts: ['missing'] }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    expect(repo.createProduct).not.toHaveBeenCalled();
+  });
 });
 
 describe('updateProduct', () => {
@@ -265,6 +370,31 @@ describe('updateProduct', () => {
     expect(repo.updateProduct).toHaveBeenCalledWith(
       'p1',
       expect.objectContaining({ stockQuantity: 3, materialInfo: 'Canvas' }),
+    );
+  });
+
+  it('updates and clears HSN and GST rate when provided', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', {
+      primaryMaterial: 'jute',
+      hsnCode: '42022110',
+      gstRatePercent: 5,
+    });
+    expect(repo.updateProduct).toHaveBeenLastCalledWith(
+      'p1',
+      expect.objectContaining({
+        primaryMaterial: 'jute',
+        hsnCode: '42022110',
+        gstRatePercent: 5,
+      }),
+    );
+
+    await updateProduct('p1', { hsnCode: null, gstRatePercent: null });
+    expect(repo.updateProduct).toHaveBeenLastCalledWith(
+      'p1',
+      expect.objectContaining({ hsnCode: null, gstRatePercent: null }),
     );
   });
 
@@ -339,6 +469,107 @@ describe('updateProduct', () => {
     await updateProduct('p1', { images: ['https://example.com/1.jpg'] });
 
     expect(repo.updateProduct).toHaveBeenCalledWith('p1', expect.objectContaining({ hoverImage: null }));
+  });
+
+  it('persists richer product information and policy fields on update', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+    vi.mocked(repo.findExistingProductIds).mockResolvedValue(['p2']);
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', {
+      keyFeatures: ['Structured silhouette'],
+      specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+      whatsIncluded: ['Dust bag'],
+      deliveryInfo: 'Ships in 3 days',
+      returnAllowed: false,
+      returnPeriodDays: 7,
+      exchangeAllowed: true,
+      exchangePeriodDays: 10,
+      warrantyInfo: '6 month warranty',
+      faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+      relatedProducts: ['p2'],
+    });
+
+    expect(repo.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        keyFeatures: ['Structured silhouette'],
+        specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+        whatsIncluded: ['Dust bag'],
+        deliveryInfo: 'Ships in 3 days',
+        returnAllowed: false,
+        returnPeriodDays: 7,
+        exchangeAllowed: true,
+        exchangePeriodDays: 10,
+        warrantyInfo: '6 month warranty',
+        faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+        relatedProducts: ['p2'],
+      }),
+    );
+  });
+
+  it('requires a period when enabling returns or exchanges on update', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+
+    await expect(updateProduct('p1', { returnAllowed: true })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+    await expect(updateProduct('p1', { exchangeAllowed: true })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+
+    expect(repo.updateProduct).not.toHaveBeenCalled();
+  });
+
+  it('allows returns and exchanges to be configured independently', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue({
+      ...productRecord,
+      returnAllowed: true,
+      returnPeriodDays: 7,
+      exchangeAllowed: true,
+      exchangePeriodDays: 7,
+    });
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', {
+      returnAllowed: false,
+      returnPeriodDays: 7,
+      exchangeAllowed: true,
+      exchangePeriodDays: 10,
+    });
+
+    expect(repo.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        returnAllowed: false,
+        returnPeriodDays: 7,
+        exchangeAllowed: true,
+        exchangePeriodDays: 10,
+      }),
+    );
+  });
+
+  it('rejects relating a product to itself', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+
+    await expect(updateProduct('p1', { relatedProducts: ['p1'] })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+    });
+
+    expect(repo.findExistingProductIds).not.toHaveBeenCalled();
+    expect(repo.updateProduct).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteProduct', () => {
+  it('deletes the product and removes it from related product lists', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
+    vi.mocked(repo.deleteProduct).mockResolvedValue(true);
+
+    await deleteProduct('p1');
+
+    expect(repo.deleteProduct).toHaveBeenCalledWith('p1');
+    expect(repo.removeRelatedProductFromProducts).toHaveBeenCalledWith('p1');
   });
 });
 
@@ -454,6 +685,27 @@ describe('getStorefrontProductBySlug', () => {
     await expect(getStorefrontProductBySlug('the-arch-bag')).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+});
+
+describe('getRelatedProducts', () => {
+  it('returns only configured related products in the selected order', async () => {
+    const first = { ...productRecord, id: 'p2', slug: 'first' };
+    const second = { ...productRecord, id: 'p3', slug: 'second' };
+    vi.mocked(repo.listVisibleProductsByIds).mockResolvedValue([second, first]);
+
+    const result = await getRelatedProducts({
+      ...productRecord,
+      relatedProducts: ['p2', 'p3'],
+    });
+
+    expect(repo.listVisibleProductsByIds).toHaveBeenCalledWith(['p2', 'p3']);
+    expect(result.map((product) => product.id)).toEqual(['p2', 'p3']);
+  });
+
+  it('returns no related products when none are configured', async () => {
+    await expect(getRelatedProducts(productRecord)).resolves.toEqual([]);
+    expect(repo.listVisibleProductsByIds).not.toHaveBeenCalled();
   });
 });
 

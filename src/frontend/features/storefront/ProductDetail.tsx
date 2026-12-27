@@ -9,6 +9,7 @@ import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
+import { INCLUSIVE_PRICE_NOTE } from '@/common/pricing';
 import { isProductPurchasable, type ProductStatus } from '@/common/product-status';
 import { useAppDispatch } from '@/frontend/store/hooks';
 import { addItem } from '@/frontend/store/actions/cart.actions';
@@ -34,6 +35,7 @@ interface ProductDetailData {
   description: string;
   price: number;
   compareAtPrice: number | null;
+  gstRatePercent?: number | null;
   images: string[];
   categories: FacetItem[];
   collections: FacetItem[];
@@ -41,6 +43,20 @@ interface ProductDetailData {
   manufacturingInfo?: string;
   color?: { name: string; hex: string } | null;
   status?: ProductStatus;
+  keyFeatures?: string[];
+  specifications?: { label: string; value: string }[];
+  whatsIncluded?: string[];
+  deliveryInfo?: string;
+  returnAllowed?: boolean;
+  returnPeriodDays?: number | null;
+  exchangeAllowed?: boolean;
+  exchangePeriodDays?: number | null;
+  warrantyInfo?: string;
+  faqs?: { question: string; answer: string }[];
+}
+
+function formatPeriod(days: number): string {
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 interface ProductDetailProps {
@@ -83,6 +99,26 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
       : null;
   const purchasable = !product.status || isProductPurchasable(product.status);
   const statusLabel = product.status ? PRODUCT_STATUS_LABELS[product.status] : '';
+  const keyFeatures = (product.keyFeatures ?? []).filter((item) => item.trim().length > 0);
+  const specifications = (product.specifications ?? []).filter(
+    (item) => item.label.trim().length > 0 && item.value.trim().length > 0,
+  );
+  const whatsIncluded = (product.whatsIncluded ?? []).filter((item) => item.trim().length > 0);
+  const deliveryInfo = product.deliveryInfo?.trim() ?? '';
+  const warrantyInfo = product.warrantyInfo?.trim() ?? '';
+  const faqs = (product.faqs ?? []).filter(
+    (faq) => faq.question.trim().length > 0 && faq.answer.trim().length > 0,
+  );
+  const showReturn = Boolean(product.returnAllowed);
+  const showExchange = Boolean(product.exchangeAllowed);
+  const hasPolicies =
+    Boolean(deliveryInfo) || showReturn || showExchange || Boolean(warrantyInfo);
+  const hasAdditionalInfo =
+    keyFeatures.length > 0 ||
+    specifications.length > 0 ||
+    whatsIncluded.length > 0 ||
+    faqs.length > 0 ||
+    hasPolicies;
 
   const handleImagePointerDown = (event: ReactPointerEvent<HTMLImageElement>) => {
     if (event.isPrimary === false) return;
@@ -127,6 +163,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
         name: product.name,
         price: product.price,
         image: product.images[0] ?? '',
+        gstRatePercent: product.gstRatePercent ?? null,
         quantity,
       }),
     );
@@ -202,6 +239,8 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
               </>
             )}
           </div>
+          <p className="text-xs text-base-content/60 mt-2">{INCLUSIVE_PRICE_NOTE}</p>
+          <p className="text-xs text-base-content/60 mt-1">Shipping timeline: 3-5 working days</p>
 
           {product.color && (
             <div className="flex items-center gap-2 mt-4 text-sm">
@@ -283,8 +322,12 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
             </Button>
           </div>
 
-          <div className="divider my-6">Details</div>
-          <p className="text-base-content/80 whitespace-pre-line leading-relaxed">{product.description}</p>
+          {product.description.trim() && (
+            <>
+              <div className="divider my-6">Details</div>
+              <p className="text-base-content/80 whitespace-pre-line leading-relaxed">{product.description}</p>
+            </>
+          )}
 
           {(product.materialInfo || product.manufacturingInfo) && (
             <div className="card bg-base-200/50 border border-base-300 mt-6">
@@ -307,6 +350,125 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
           )}
         </div>
       </div>
+
+      {hasAdditionalInfo && (
+        <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {keyFeatures.length > 0 && (
+            <section className="card bg-base-200/50 border border-base-300">
+              <div className="card-body gap-3">
+                <h2 className="text-lg font-semibold">Key features</h2>
+                <ul className="list-disc pl-5 space-y-1 text-sm text-base-content/70">
+                  {keyFeatures.map((feature, index) => (
+                    <li key={`${feature}-${index}`}>{feature}</li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+
+          {whatsIncluded.length > 0 && (
+            <section className="card bg-base-200/50 border border-base-300">
+              <div className="card-body gap-3">
+                <h2 className="text-lg font-semibold">What&apos;s included</h2>
+                <ul className="list-disc pl-5 space-y-1 text-sm text-base-content/70">
+                  {whatsIncluded.map((item, index) => (
+                    <li key={`${item}-${index}`}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          )}
+
+          {specifications.length > 0 && (
+            <section className="card bg-base-200/50 border border-base-300 md:col-span-2">
+              <div className="card-body gap-3">
+                <h2 className="text-lg font-semibold">Specifications</h2>
+                <dl className="divide-y divide-base-300 text-sm">
+                  {specifications.map((specification, index) => (
+                    <div
+                      key={`${specification.label}-${index}`}
+                      className="grid grid-cols-1 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-1 py-2"
+                    >
+                      <dt className="text-base-content/60">{specification.label}</dt>
+                      <dd className="whitespace-pre-line">{specification.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </section>
+          )}
+
+          {hasPolicies && (
+            <section className="card bg-base-200/50 border border-base-300">
+              <div className="card-body gap-4">
+                <h2 className="text-lg font-semibold">Delivery & policies</h2>
+                {deliveryInfo && (
+                  <div>
+                    <h3 className="text-sm font-medium mb-1">Delivery</h3>
+                    <p className="text-sm text-base-content/70 whitespace-pre-line">{deliveryInfo}</p>
+                  </div>
+                )}
+                {(showReturn || showExchange) && (
+                  <div>
+                    <h3 className="text-sm font-medium mb-2">Returns & exchanges</h3>
+                    <dl className="flex flex-col gap-2 text-sm">
+                      {showReturn && (
+                        <div className="flex flex-wrap gap-x-2 gap-y-1">
+                          <dt className="text-base-content/60">Returns</dt>
+                          <dd>
+                            {product.returnPeriodDays != null
+                              ? `Accepted within ${formatPeriod(product.returnPeriodDays)}`
+                              : 'Accepted'}
+                          </dd>
+                        </div>
+                      )}
+                      {showExchange && (
+                        <div className="flex flex-wrap gap-x-2 gap-y-1">
+                          <dt className="text-base-content/60">Exchanges</dt>
+                          <dd>
+                            {product.exchangePeriodDays != null
+                              ? `Accepted within ${formatPeriod(product.exchangePeriodDays)}`
+                              : 'Accepted'}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
+                )}
+                {warrantyInfo && (
+                  <div>
+                    <h3 className="text-sm font-medium mb-1">Warranty</h3>
+                    <p className="text-sm text-base-content/70 whitespace-pre-line">{warrantyInfo}</p>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {faqs.length > 0 && (
+            <section className="card bg-base-200/50 border border-base-300 md:col-span-2">
+              <div className="card-body gap-3">
+                <h2 className="text-lg font-semibold">FAQs</h2>
+                <div className="flex flex-col gap-3">
+                  {faqs.map((faq, index) => (
+                    <details
+                      key={`${faq.question}-${index}`}
+                      className="collapse collapse-arrow border border-base-300 bg-base-100"
+                    >
+                      <summary className="collapse-title text-base font-medium">
+                        {faq.question}
+                      </summary>
+                      <div className="collapse-content text-sm text-base-content/70 whitespace-pre-line">
+                        <p>{faq.answer}</p>
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+      )}
 
       {related.length > 0 && (
         <section className="mt-16">

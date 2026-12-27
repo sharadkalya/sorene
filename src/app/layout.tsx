@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { Cormorant_Garamond, Hanken_Grotesk, Jost } from "next/font/google";
 import "./globals.css";
 import ThemeProvider from "@/frontend/components/ThemeProvider";
 import StoreProvider from "@/frontend/store/StoreProvider";
@@ -22,9 +22,15 @@ const jost = Jost({
   variable: '--font-jost',
 });
 
+const hanken = Hanken_Grotesk({
+  weight: ['300', '400', '500'],
+  subsets: ['latin'],
+  variable: '--font-hanken',
+});
+
 export const metadata: Metadata = {
   title: "SORvÈNE - Quiet Luxury Handbags",
-  description: "Structured bags made with uncompromising intention. Premium leather, hand-finished, priced fairly.",
+  description: "SORvÈNE is a contemporary handbag label with a quiet point of view.",
 };
 
 export default async function RootLayout({
@@ -37,7 +43,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${jost.variable}`}
+      className={`${cormorant.variable} ${jost.variable} ${hanken.variable}`}
       data-theme={theme}
       data-scroll-behavior="smooth"
       suppressHydrationWarning

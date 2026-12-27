@@ -1,7 +1,12 @@
 import { AppError } from '@/backend/errors';
-import { getReturnWindowDays } from '@/common/env';
+import { renderInvoicePdf } from '@/backend/integrations/invoice/invoice-pdf';
+import { getGstSellerConfig, getReturnWindowDays } from '@/common/env';
 import * as catalogRepo from '../catalog/catalog.repository';
 import { getCustomerById } from '../customer/customer.repository';
+import {
+  buildOrderInvoiceSnapshot,
+  resolveValidGstClassification,
+} from './orders.invoice';
 import * as ordersRepo from './orders.repository';
 import type { OrderAddressData, OrderData, OrderItemData, OrderPaymentData } from './orders.repository';
 import { formatIssues, orderCreateSchema, type OrderCreateInput } from './orders.validation';
@@ -14,12 +19,27 @@ function roundMoney(value: number): number {
 interface ResolvedOrder {
   customerId: string;
   customerPhone: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerGstin?: string;
   address: OrderAddressData;
   items: OrderItemData[];
   subtotal: number;
   total: number;
   quantityBySlug: Map<string, number>;
-  productBySlug: Map<string, { slug: string; name: string; price: number; image: string; stockQuantity?: number }>;
+  productBySlug: Map<
+    string,
+    {
+      slug: string;
+      name: string;
+      description: string;
+      price: number;
+      image: string;
+      hsnCode: string | null;
+      gstRatePercent: number | null;
+      stockQuantity?: number;
+    }
+  >;
 }
 
 /**
@@ -73,11 +93,15 @@ async function resolveOrder(customerId: string, input: unknown): Promise<Resolve
   const items = slugs.map((slug) => {
     const product = productBySlug.get(slug)!;
     const quantity = quantityBySlug.get(slug)!;
+    const classification = resolveValidGstClassification(product);
     return {
       slug: product.slug,
       name: product.name,
+      description: product.description,
       price: product.price,
       image: product.image,
+      hsnCode: classification.hsnCode,
+      gstRatePercent: classification.gstRatePercent,
       quantity,
       lineTotal: roundMoney(product.price * quantity),
     };
@@ -88,6 +112,9 @@ async function resolveOrder(customerId: string, input: unknown): Promise<Resolve
   return {
     customerId,
     customerPhone: customer.phone,
+    customerName: customer.name,
+    customerEmail: customer.email,
+    customerGstin: customer.gstin,
     address: {
       fullName: address.fullName,
       phone: address.phone,
@@ -122,6 +149,19 @@ export async function placeOrder(
 ): Promise<OrderRecord> {
   const resolved = await resolveOrder(customerId, input);
 
+  const invoice = buildOrderInvoiceSnapshot({
+    issueDate: new Date(),
+    seller: getGstSellerConfig(),
+    customer: {
+      name: resolved.customerName ?? '',
+      phone: resolved.address.phone || resolved.customerPhone,
+      email: resolved.customerEmail,
+      gstin: resolved.customerGstin,
+    },
+    address: resolved.address,
+    items: resolved.items,
+  });
+
   // Decrement tracked inventory. Mongoose lacks multi-document transactions
   // without a replica set, so we validate first and then decrement each line
   // conditionally; if any conditional decrement fails (a race), we abort
@@ -145,6 +185,7 @@ export async function placeOrder(
     subtotal: resolved.subtotal,
     total: resolved.total,
     payment,
+    invoice,
   };
 
   return ordersRepo.createOrder(orderData);
@@ -168,6 +209,7 @@ function toCustomerOrderRecord(order: AdminOrderRecord): OrderRecord {
     address: order.address,
     payment: order.payment,
     return: order.return,
+    invoice: order.invoice,
   };
 }
 
@@ -290,6 +332,49 @@ export async function listAdminOrders(params: ListAdminOrdersParams = {}) {
 
 export async function getAdminOrder(orderId: string): Promise<AdminOrderRecord | null> {
   return ordersRepo.getOrderById(orderId);
+}
+
+export interface InvoicePdfResult {
+  buffer: Buffer;
+  filename: string;
+  invoiceNumber: string;
+}
+
+function buildInvoiceFilename(invoiceNumber: string): string {
+  return `invoice-${invoiceNumber.replace(/[^A-Za-z0-9._-]+/g, '-')}.pdf`;
+}
+
+async function renderStoredInvoice(invoiceNumber: string, buffer: Buffer): Promise<InvoicePdfResult> {
+  return { buffer, filename: buildInvoiceFilename(invoiceNumber), invoiceNumber };
+}
+
+/** Render the saved invoice PDF for the owning customer; foreign orders look missing. */
+export async function getCustomerInvoicePdf(
+  customerId: string,
+  orderId: string,
+): Promise<InvoicePdfResult> {
+  const order = await ordersRepo.getOrderById(orderId);
+  if (!order || order.customerId !== customerId) {
+    throw new AppError('NOT_FOUND', 'Order not found.');
+  }
+  if (!order.invoice) {
+    throw new AppError('NOT_FOUND', 'Tax invoice is not available for this order.');
+  }
+  const buffer = await renderInvoicePdf(order.invoice);
+  return renderStoredInvoice(order.invoice.number, buffer);
+}
+
+/** Render the saved invoice PDF for an admin order view. */
+export async function getAdminInvoicePdf(orderId: string): Promise<InvoicePdfResult> {
+  const order = await ordersRepo.getOrderById(orderId);
+  if (!order) {
+    throw new AppError('NOT_FOUND', 'Order not found.');
+  }
+  if (!order.invoice) {
+    throw new AppError('NOT_FOUND', 'Tax invoice is not available for this order.');
+  }
+  const buffer = await renderInvoicePdf(order.invoice);
+  return renderStoredInvoice(order.invoice.number, buffer);
 }
 
 /** Admin action: move an order to a new status (e.g. complete or cancel). */

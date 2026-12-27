@@ -36,6 +36,7 @@ function toCustomerRecord(doc: CustomerDoc): CustomerRecord {
     phone: doc.phone,
     name: doc.name,
     email: doc.email,
+    gstin: doc.gstin,
     profilePicUrl: doc.profilePicUrl ?? '',
     addresses: doc.addresses.map(toAddressRecord),
     createdAt: doc.createdAt?.toISOString() ?? '',
@@ -104,6 +105,13 @@ export async function updateCustomerProfile(
       $unset.email = '';
     } else {
       $set.email = patch.email;
+    }
+  }
+  if (patch.gstin !== undefined) {
+    if (patch.gstin === '') {
+      $unset.gstin = '';
+    } else {
+      $set.gstin = patch.gstin;
     }
   }
 

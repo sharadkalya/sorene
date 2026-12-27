@@ -4,6 +4,7 @@ import {
   getAdminCategories,
   getAdminCollections,
   getAdminProduct,
+  getAdminProducts,
 } from '@/backend/features/catalog/catalog.service';
 import ProductEditor from '@/frontend/features/admin/catalog/ProductEditor';
 
@@ -11,12 +12,13 @@ export const dynamic = 'force-dynamic';
 
 async function loadProductEditorData(id: string) {
   try {
-    const [product, categories, collections] = await Promise.all([
+    const [product, categories, collections, products] = await Promise.all([
       getAdminProduct(id),
       getAdminCategories(),
       getAdminCollections(),
+      getAdminProducts(),
     ]);
-    return { product, categories, collections };
+    return { product, categories, collections, products };
   } catch (error) {
     if (error instanceof AppError && error.code === 'NOT_FOUND') {
       notFound();
@@ -32,7 +34,15 @@ export default async function AdminProductEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { product, categories, collections } = await loadProductEditorData(id);
+  const { product, categories, collections, products } = await loadProductEditorData(id);
 
-  return <ProductEditor key={product.id} product={product} categories={categories} collections={collections} />;
+  return (
+    <ProductEditor
+      key={product.id}
+      product={product}
+      categories={categories}
+      collections={collections}
+      products={products}
+    />
+  );
 }

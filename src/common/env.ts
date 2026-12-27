@@ -6,6 +6,9 @@
  * with a clear message exactly at the point where the value is needed.
  */
 
+import { isValidGstin } from './pricing';
+import { SITE_DOMAIN } from './site';
+
 function readRequired(name: string): string {
   const value = process.env[name];
   if (value === undefined || value.trim() === '') {
@@ -24,14 +27,9 @@ export function getResendApiKey(): string {
   return readRequired('RESEND_API_KEY');
 }
 
-/** Domain used for outbound email `From` addresses and links. */
-export function getEmailDomain(): string {
-  return process.env.EMAIL_DOMAIN?.trim() || 'sorvenestudio.com';
-}
-
 /** Public base URL of the site (no trailing slash). Used for SEO metadata and the sitemap. */
 export function getSiteUrl(): string {
-  const value = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://sorvenestudio.com';
+  const value = process.env.NEXT_PUBLIC_SITE_URL?.trim() || `https://${SITE_DOMAIN}`;
   return value.replace(/\/+$/, '');
 }
 
@@ -155,6 +153,71 @@ export function getReturnWindowDays(): number {
     throw new Error('Invalid RETURN_WINDOW_DAYS: expected a positive integer');
   }
   return days;
+}
+
+/** Seller GSTIN used on tax invoices. Server-only - never prefix with NEXT_PUBLIC_. */
+export function getGstin(): string {
+  const value = readRequired('GSTIN').trim().toUpperCase();
+  if (!isValidGstin(value)) {
+    throw new Error('Invalid GSTIN: expected a 15-character Indian GSTIN');
+  }
+  return value;
+}
+
+/** Seller GST registered state name used to classify intra-state vs inter-state supply. */
+export function getGstRegisteredState(): string {
+  return readRequired('GST_REGISTERED_STATE').trim();
+}
+
+/** Two-digit GST state code for the seller's registered state. */
+export function getGstRegisteredStateCode(): string {
+  const value = readRequired('GST_REGISTERED_STATE_CODE').trim();
+  if (!/^\d{2}$/.test(value)) {
+    throw new Error('Invalid GST_REGISTERED_STATE_CODE: expected a two-digit state code');
+  }
+  return value;
+}
+
+/** Seller registered address printed on invoices. */
+export function getGstRegisteredAddress(): string {
+  return process.env.GST_REGISTERED_ADDRESS?.trim() ?? '';
+}
+
+/** Seller legal name printed on invoices. */
+export function getGstLegalName(): string {
+  return readRequired('GST_LEGAL_NAME').trim();
+}
+
+/** Seller trade name printed on invoices. */
+export function getGstTradeName(): string {
+  return readRequired('GST_TRADE_NAME').trim();
+}
+
+/** Seller business constitution printed on invoices. */
+export function getGstConstitution(): string {
+  return process.env.GST_CONSTITUTION?.trim() || 'Proprietorship';
+}
+
+export interface GstSellerConfig {
+  legalName: string;
+  tradeName: string;
+  constitution: string;
+  gstin: string;
+  registeredAddress: string;
+  registeredState: string;
+  registeredStateCode: string;
+}
+
+export function getGstSellerConfig(): GstSellerConfig {
+  return {
+    legalName: getGstLegalName(),
+    tradeName: getGstTradeName(),
+    constitution: getGstConstitution(),
+    gstin: getGstin(),
+    registeredAddress: getGstRegisteredAddress(),
+    registeredState: getGstRegisteredState(),
+    registeredStateCode: getGstRegisteredStateCode(),
+  };
 }
 
 /** True during the Next.js production build phase. */

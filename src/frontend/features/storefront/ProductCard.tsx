@@ -19,6 +19,7 @@ export interface StorefrontProduct {
   slug: string;
   price: number;
   compareAtPrice: number | null;
+  gstRatePercent?: number | null;
   images: string[];
   hoverImage?: string | null;
   status?: ProductStatus;
@@ -59,6 +60,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         name: product.name,
         price: product.price,
         image,
+        gstRatePercent: product.gstRatePercent ?? null,
       }),
     );
   };

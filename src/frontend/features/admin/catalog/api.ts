@@ -1,8 +1,11 @@
 import type {
   AdminProductRecord,
   ProductColor,
+  ProductFaq,
+  ProductSpecification,
   ProductStatus,
 } from '@/backend/features/catalog/catalog.types';
+import type { GstMaterialKey } from '@/common/gst/gst-material-mappings';
 
 interface ApiEnvelope {
   success?: boolean;
@@ -28,8 +31,22 @@ export interface UpdateProductInput {
   featured?: boolean;
   materialInfo?: string;
   manufacturingInfo?: string;
+  primaryMaterial?: GstMaterialKey;
   color?: ProductColor | null;
   stockQuantity?: number;
+  keyFeatures?: string[];
+  specifications?: ProductSpecification[];
+  whatsIncluded?: string[];
+  deliveryInfo?: string;
+  returnAllowed?: boolean;
+  returnPeriodDays?: number | null;
+  exchangeAllowed?: boolean;
+  exchangePeriodDays?: number | null;
+  warrantyInfo?: string;
+  faqs?: ProductFaq[];
+  hsnCode?: string | null;
+  gstRatePercent?: number | null;
+  relatedProducts?: string[];
 }
 
 async function readJson<T = Record<string, unknown>>(response: Response): Promise<T & ApiEnvelope> {

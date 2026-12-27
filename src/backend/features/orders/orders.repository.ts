@@ -1,14 +1,22 @@
 import { getMongoConnection } from '@/backend/integrations/database/connection';
+import InvoiceCounterModel from '@/backend/integrations/database/models/InvoiceCounter';
 import OrderModel, {
   type IOrderAddress,
+  type IOrderInvoice,
   type IOrderItem,
   type IOrderPayment,
   type IOrderReturn,
   type OrderStatus,
 } from '@/backend/integrations/database/models/Order';
+import {
+  formatInvoiceNumber,
+  getFinancialYearLabel,
+  type OrderInvoiceDraft,
+} from './orders.invoice';
 import type {
   AdminOrderRecord,
   OrderAddressRecord,
+  OrderInvoiceRecord,
   OrderItemRecord,
   OrderPaymentRecord,
   OrderRecord,
@@ -24,8 +32,11 @@ import type {
 export interface OrderItemData {
   slug: string;
   name: string;
+  description?: string;
   price: number;
   image: string;
+  hsnCode?: string | null;
+  gstRatePercent?: number | null;
   quantity: number;
   lineTotal: number;
 }
@@ -56,6 +67,7 @@ export interface OrderData {
   subtotal: number;
   total: number;
   payment?: OrderPaymentData;
+  invoice?: OrderInvoiceDraft;
 }
 
 type CustomerIdLike = {
@@ -78,6 +90,7 @@ type OrderDoc = {
   payment?: IOrderPayment;
   deliveredAt?: Date;
   return?: IOrderReturn;
+  invoice?: IOrderInvoice;
   createdAt?: Date;
   updatedAt?: Date;
 };
@@ -93,10 +106,69 @@ function toOrderItemRecord(item: IOrderItem): OrderItemRecord {
   return {
     slug: item.slug,
     name: item.name,
+    description: item.description ?? undefined,
     price: item.price,
     image: item.image ?? '',
+    hsnCode: item.hsnCode ?? null,
+    gstRatePercent: item.gstRatePercent ?? null,
     quantity: item.quantity,
     lineTotal: item.lineTotal,
+  };
+}
+
+function toOrderInvoiceRecord(invoice: IOrderInvoice | undefined): OrderInvoiceRecord | undefined {
+  if (!invoice) return undefined;
+  return {
+    number: invoice.number,
+    financialYear: invoice.financialYear,
+    issueDate:
+      invoice.issueDate instanceof Date
+        ? invoice.issueDate.toISOString()
+        : new Date(invoice.issueDate).toISOString(),
+    placeOfSupply: invoice.placeOfSupply,
+    supplyType: invoice.supplyType,
+    seller: {
+      legalName: invoice.seller.legalName,
+      tradeName: invoice.seller.tradeName ?? '',
+      constitution: invoice.seller.constitution ?? '',
+      gstin: invoice.seller.gstin,
+      registeredAddress: invoice.seller.registeredAddress ?? '',
+      registeredState: invoice.seller.registeredState,
+      registeredStateCode: invoice.seller.registeredStateCode,
+    },
+    customer: {
+      name: invoice.customer.name,
+      phone: invoice.customer.phone,
+      email: invoice.customer.email,
+      gstin: invoice.customer.gstin,
+    },
+    billingAddress: toOrderAddressRecord(invoice.billingAddress),
+    shippingAddress: toOrderAddressRecord(invoice.shippingAddress),
+    items: (invoice.items ?? []).map((item) => ({
+      slug: item.slug,
+      name: item.name,
+      description: item.description ?? '',
+      hsnCode: item.hsnCode ?? null,
+      quantity: item.quantity,
+      unitPricePaise: item.unitPricePaise,
+      lineTotalPaise: item.lineTotalPaise,
+      taxableValuePaise: item.taxableValuePaise,
+      gstRatePercent: item.gstRatePercent,
+      cgstPaise: item.cgstPaise,
+      sgstPaise: item.sgstPaise,
+      igstPaise: item.igstPaise,
+      totalTaxPaise: item.totalTaxPaise,
+    })),
+    totals: {
+      totalPaise: invoice.totals.totalPaise,
+      taxableValuePaise: invoice.totals.taxableValuePaise,
+      gstPaise: invoice.totals.gstPaise,
+      cgstPaise: invoice.totals.cgstPaise,
+      sgstPaise: invoice.totals.sgstPaise,
+      igstPaise: invoice.totals.igstPaise,
+      totalTaxPaise: invoice.totals.totalTaxPaise,
+    },
+    shippingIncluded: invoice.shippingIncluded,
   };
 }
 
@@ -146,6 +218,7 @@ function toOrderRecord(doc: OrderDoc): OrderRecord {
     address: toOrderAddressRecord(doc.address),
     payment: toOrderPaymentRecord(doc.payment),
     return: toOrderReturnRecord(doc.return),
+    invoice: toOrderInvoiceRecord(doc.invoice),
   };
 }
 
@@ -176,9 +249,44 @@ function generateOrderNumber(now = new Date()): string {
   return `SR-${y}${m}${d}-${suffix}`;
 }
 
-/** Create an order with a unique human number, retrying on duplicate-key races. */
+async function allocateInvoiceNumber(
+  issueDate: Date,
+): Promise<{ number: string; financialYear: string }> {
+  const financialYear = getFinancialYearLabel(issueDate);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const counter = await InvoiceCounterModel.findOneAndUpdate(
+        { _id: financialYear },
+        { $inc: { sequence: 1 } },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      ).exec();
+      const sequence = counter?.sequence;
+      if (!Number.isInteger(sequence) || sequence < 1) {
+        throw new Error('Could not allocate invoice number.');
+      }
+      return { number: formatInvoiceNumber(financialYear, sequence), financialYear };
+    } catch (error) {
+      // A concurrent first upsert for a new financial year can collide on _id; retry.
+      if ((error as { code?: number }).code === 11000 && attempt < 4) {
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error('Could not allocate invoice number.');
+}
+
+/** Create an order with a unique human number and FY invoice number, retrying order-number races. */
 export async function createOrder(data: OrderData): Promise<OrderRecord> {
   await getMongoConnection();
+
+  const invoiceIdentity = data.invoice
+    ? await allocateInvoiceNumber(data.invoice.issueDate)
+    : undefined;
+  const invoiceDoc =
+    data.invoice && invoiceIdentity
+      ? { ...data.invoice, number: invoiceIdentity.number, financialYear: invoiceIdentity.financialYear }
+      : undefined;
 
   let lastError: unknown;
   for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -192,6 +300,7 @@ export async function createOrder(data: OrderData): Promise<OrderRecord> {
         total: data.total,
         status: 'pending',
         payment: data.payment,
+        ...(invoiceDoc ? { invoice: invoiceDoc } : {}),
         number: generateOrderNumber(),
       });
       return toOrderRecord(doc as unknown as OrderDoc);

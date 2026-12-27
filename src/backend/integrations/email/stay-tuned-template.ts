@@ -6,11 +6,9 @@
  * no-hardcoded-colors rule (which applies to theme-aware UI, not email).
  */
 
-export function getStayTunedEmailTemplate(
-  name: string,
-  discountCode: string,
-  emailDomain: string,
-): string {
+import { SUPPORT_EMAIL } from '@/common/site';
+
+export function getStayTunedEmailTemplate(name: string, discountCode: string): string {
   return `
     <!DOCTYPE html>
     <html lang="en">
@@ -416,7 +414,7 @@ export function getStayTunedEmailTemplate(
                 <div class="footer-links">
                     <a href="https://www.instagram.com/sorvenestudio" style="color: #6b3518 !important; text-decoration: none; margin: 0 8px;">Instagram</a>
                     <a href="https://pin.it/XHAUaCqAA" style="color: #6b3518 !important; text-decoration: none; margin: 0 8px;">Pinterest</a>
-                    <a href="mailto:hello@${emailDomain}" style="color: #6b3518 !important; text-decoration: none; margin: 0 8px;">Email</a>
+                    <a href="mailto:${SUPPORT_EMAIL}" style="color: #6b3518 !important; text-decoration: none; margin: 0 8px;">Email</a>
                 </div>
 
                 <div class="footer-text" style="margin-top: 24px; font-size: 11px; color: #9a8e82 !important;">

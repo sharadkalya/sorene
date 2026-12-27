@@ -100,6 +100,29 @@ input[type='search']::-webkit-search-decoration {
   --input-color: var(--color-base-content);
 }
 
+.input.input-underline {
+  height: 3.375rem;
+  border-width: 0 0 1px;
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  border-radius: 0;
+  background-color: var(--color-base-100);
+  padding-inline: 0;
+  font-size: 1.125rem;
+  box-shadow: none;
+}
+
+.input.input-underline:hover {
+  border-color: var(--color-base-content);
+}
+
+.input.input-underline:focus,
+.input.input-underline:focus-within {
+  border-bottom-width: 2px;
+  border-color: var(--color-base-content);
+  outline: none;
+}
+
 /* Tailwind's preflight resets `padding` on `input` and `border-width` on
    everything, which beats daisyUI's layered `.checkbox`/`.radio`/`.toggle`
    rules and leaves them borderless. Re-assert the component defaults
@@ -133,8 +156,24 @@ input[type='search']::-webkit-search-decoration {
   padding-inline: var(--btn-p);
 }
 
+/* Tailwind's preflight resets `border-width` un-layered, which strips the
+   rotated border chevron daisyUI draws via `::before` on breadcrumb items and
+   leaves a blank gap. Re-assert the separator border un-layered. */
+.breadcrumbs > menu > li + :before,
+.breadcrumbs > ul > li + :before,
+.breadcrumbs > ol > li + :before {
+  border-top: var(--border) solid currentColor;
+  border-right: var(--border) solid currentColor;
+}
+
 html {
   scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {

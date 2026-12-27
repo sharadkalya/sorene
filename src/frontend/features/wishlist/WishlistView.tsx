@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { INCLUSIVE_PRICE_NOTE } from '@/common/pricing';
 import { useAppDispatch, useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
 import { removeItem } from '@/frontend/store/actions/wishlist.actions';
@@ -72,7 +73,10 @@ export default function WishlistView({ products = [], isAuthenticated = false }:
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-semibold mb-6">Wishlist</h1>
+      <div className="mb-6">
+        <h1 className="text-2xl font-semibold">Wishlist</h1>
+        <p className="text-sm text-base-content/60 mt-1">{INCLUSIVE_PRICE_NOTE}</p>
+      </div>
       <div className="flex flex-col gap-3">
         {items.map((product) => (
           <WishlistItemCard

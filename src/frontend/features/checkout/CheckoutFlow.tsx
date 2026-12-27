@@ -7,7 +7,7 @@ import Button from '@/frontend/components/Button';
 import { useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
 import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
-import { formatPrice } from '@/frontend/features/storefront/format';
+import GstBreakdown from '@/frontend/features/storefront/GstBreakdown';
 import AddressStep from './AddressStep';
 import AuthStep from './AuthStep';
 import { addCustomerAddress, requestOtp, verifyOtp } from './api';
@@ -184,15 +184,19 @@ export default function CheckoutFlow({ initialCustomer }: { initialCustomer: Cus
         )}
 
         <aside className="card bg-base-200">
-          <div className="card-body">
+          <div className="card-body gap-3">
             <h2 className="font-semibold">Order summary</h2>
-            <div className="flex justify-between text-sm text-base-content/70">
-              <span>{items.reduce((total, item) => total + item.quantity, 0)} item(s)</span>
-              <span>{formatPrice(subtotal)}</span>
-            </div>
-            <p className="text-xs text-base-content/50">
-              Shipping and payment are handled on the next step.
+            <p className="text-sm text-base-content/70">
+              {items.reduce((total, item) => total + item.quantity, 0)} item(s)
             </p>
+            <GstBreakdown
+              total={subtotal}
+              items={items.map((item) => ({
+                totalPrice: item.price * item.quantity,
+                gstRatePercent: item.gstRatePercent,
+              }))}
+            />
+            <p className="text-xs text-base-content/50">Payment is completed on the next step.</p>
           </div>
         </aside>
       </div>

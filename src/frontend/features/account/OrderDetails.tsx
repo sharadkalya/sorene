@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Badge from '@/frontend/components/Badge';
 import Button from '@/frontend/components/Button';
 import { formatPrice } from '@/frontend/features/storefront/format';
+import GstBreakdown from '@/frontend/features/storefront/GstBreakdown';
 import { requestOrderCancellation, requestReturn } from '@/frontend/features/checkout/api';
 import type { Order, ReturnStatus } from '@/frontend/features/checkout/types';
 import { RETURN_STATUS_BADGE, RETURN_STATUS_LABELS } from '@/frontend/features/orders/order-status';
@@ -65,9 +66,19 @@ export default function OrderDetails({ order }: { order: Order }) {
       <div className="flex flex-col gap-6">
         <section className="card bg-base-100 border border-base-300">
           <div className="card-body gap-3">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-semibold">Order {order.number}</h2>
-              <OrderStatusBadge status={status} />
+              <div className="flex flex-wrap items-center gap-2">
+                <OrderStatusBadge status={status} />
+                {order.invoice && (
+                  <a
+                    href={`/api/customer/orders/${encodeURIComponent(order.id)}/invoice`}
+                    className="btn btn-outline btn-sm"
+                  >
+                    Download invoice
+                  </a>
+                )}
+              </div>
             </div>
             <p className="text-xs text-base-content/60">
               Placed on{' '}
@@ -77,6 +88,16 @@ export default function OrderDetails({ order }: { order: Order }) {
                 year: 'numeric',
               })}
             </p>
+            {order.invoice && (
+              <p className="text-xs text-base-content/60">
+                Tax invoice {order.invoice.number} issued on{' '}
+                {new Date(order.invoice.issueDate).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </p>
+            )}
           </div>
         </section>
 
@@ -105,10 +126,23 @@ export default function OrderDetails({ order }: { order: Order }) {
                 <span className="text-sm font-semibold">{formatPrice(item.lineTotal)}</span>
               </Link>
             ))}
-            <div className="flex justify-between font-semibold pt-2">
-              <span>Total</span>
-              <span>{formatPrice(order.total)}</span>
-            </div>
+            <GstBreakdown
+              total={order.total}
+              tax={
+                order.invoice
+                  ? {
+                      taxableValuePaise: order.invoice.totals.taxableValuePaise,
+                      cgstPaise: order.invoice.totals.cgstPaise,
+                      sgstPaise: order.invoice.totals.sgstPaise,
+                      igstPaise: order.invoice.totals.igstPaise,
+                      totalTaxPaise: order.invoice.totals.totalTaxPaise,
+                      totalPaise: order.invoice.totals.totalPaise,
+                      supplyType: order.invoice.supplyType,
+                    }
+                  : undefined
+              }
+              className="pt-2"
+            />
           </div>
         </section>
 

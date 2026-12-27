@@ -1,4 +1,5 @@
 import StoreHeader from '@/frontend/features/storefront/StoreHeader';
+import StoreFooter from '@/frontend/features/storefront/StoreFooter';
 import {
   StorefrontAuthProvider,
 } from '@/frontend/features/wishlist/StorefrontAuthContext';
@@ -23,11 +24,12 @@ export default async function StorefrontLayout({ children }: { children: React.R
   }
 
   return (
-    <div className="min-h-screen bg-base-100">
+    <div className="min-h-screen bg-base-100 flex flex-col">
       <StorefrontAuthProvider value={{ isAuthenticated, wishlistCount }}>
         <StoreHeader isAuthenticated={isAuthenticated} wishlistCount={wishlistCount} />
         <WishlistPersistence />
-        <main>{children}</main>
+        <main className="flex-1">{children}</main>
+        <StoreFooter />
       </StorefrontAuthProvider>
     </div>
   );

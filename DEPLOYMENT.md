@@ -11,9 +11,15 @@ This application requires the following environment variables to be set:
 
 ### Optional / Feature Variables
 
-- `RESEND_API_KEY` - Resend API key; required for the stay-tuned email to send
-- `EMAIL_DOMAIN` - Domain used for outbound email (defaults to `sorvenestudio.com`)
+- `RESEND_API_KEY` - Resend API key; required for contact and stay-tuned emails to send
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD` - Admin login credentials. If either is unset, admin login is disabled.
+- `GST_LEGAL_NAME` - Seller legal name printed on invoices: `PRIYANKA VISHWAKARMA`. Server-only; never expose via `NEXT_PUBLIC_`.
+- `GST_TRADE_NAME` - Seller trade name printed on invoices: `SORVENE`.
+- `GST_CONSTITUTION` - Seller business constitution printed on invoices: `Proprietorship` (defaults to `Proprietorship` when unset).
+- `GSTIN` - Seller GSTIN used on tax invoices: `27AYNPV5084E1ZU`.
+- `GST_REGISTERED_STATE` - Seller GST registered state name: `Maharashtra`. Used to decide CGST + SGST vs IGST.
+- `GST_REGISTERED_STATE_CODE` - Two-digit GST state code: `27`.
+- `GST_REGISTERED_ADDRESS` - Seller registered address: `Floor 1203, 57 Midtown, Shankar Kalate Nagar Road, Wakad, Pimpri Chinchwad, Pune, Maharashtra, 411057, India`.
 
 ### Local Development
 

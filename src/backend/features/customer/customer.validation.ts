@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidGstin } from '@/common/pricing';
 
 /** Phone numbers are E.164 (e.g. +919876543210). */
 export const E164_PHONE_REGEX = /^\+[1-9]\d{6,14}$/;
@@ -46,6 +47,16 @@ export const profileUpdateSchema = z.object({
     .union([
       z.literal('').transform(() => undefined),
       z.string().trim().toLowerCase().email().max(254),
+    ])
+    .optional(),
+  gstin: z
+    .union([
+      z.literal('').transform(() => undefined),
+      z
+        .string()
+        .trim()
+        .transform((value) => value.toUpperCase())
+        .refine(isValidGstin, 'Enter a valid 15-character GSTIN'),
     ])
     .optional(),
 });

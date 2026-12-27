@@ -8,6 +8,7 @@ import Radio from './Radio';
 import RangeInput from './RangeInput';
 import RangeSlider from './RangeSlider';
 import Textarea from './Textarea';
+import TextInput from './TextInput';
 
 afterEach(cleanup);
 
@@ -145,5 +146,14 @@ describe('form controls', () => {
 
     fireEvent.change(maxInput, { target: { value: '100' } });
     expect(onChange).toHaveBeenCalledWith([200, 200]);
+  });
+
+  it('applies the underline variant class to text inputs', () => {
+    render(<TextInput aria-label="Email" variant="underline" />);
+
+    const input = screen.getByLabelText('Email') as HTMLInputElement;
+    expect(input.className).toContain('input');
+    expect(input.className).toContain('input-underline');
+    expect(input.className).toContain('w-full');
   });
 });

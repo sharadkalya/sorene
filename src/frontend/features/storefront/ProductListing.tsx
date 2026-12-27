@@ -7,6 +7,7 @@ import Badge from '@/frontend/components/Badge';
 import Select from '@/frontend/components/Select';
 import FilterModal, { type FilterDraft } from './FilterModal';
 import ProductCard, { type StorefrontProduct } from './ProductCard';
+import { INCLUSIVE_PRICE_NOTE } from '@/common/pricing';
 import { formatPrice } from './format';
 
 interface FacetItem {
@@ -165,6 +166,7 @@ export default function ProductListing(props: ProductListingProps) {
       <div className="mb-6">
         <h1 className="text-3xl font-semibold">{title}</h1>
         {subtitle && <p className="text-base-content/70 mt-1">{subtitle}</p>}
+        <p className="text-sm text-base-content/60 mt-2">{INCLUSIVE_PRICE_NOTE}</p>
       </div>
 
       {/* Locked facet chips */}

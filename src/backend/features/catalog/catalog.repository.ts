@@ -10,13 +10,16 @@ import {
 import CategoryModel, { type ICategory } from '@/backend/integrations/database/models/Category';
 import CollectionModel, { type ICollection } from '@/backend/integrations/database/models/Collection';
 import ProductModel, { type IProduct } from '@/backend/integrations/database/models/Product';
+import { isGstMaterialKey, type GstMaterialKey } from '@/common/gst/gst-material-mappings';
 import type {
   ActiveProductRecord,
   AdminProductRecord,
   CategoryRecord,
   CollectionRecord,
   ProductColor,
+  ProductFaq,
   ProductRecord,
+  ProductSpecification,
   StorefrontSort,
 } from './catalog.types';
 
@@ -49,8 +52,22 @@ export interface ProductData {
   featured: boolean;
   materialInfo?: string;
   manufacturingInfo?: string;
+  primaryMaterial?: GstMaterialKey | null;
   color?: ProductColor | null;
   stockQuantity?: number;
+  keyFeatures?: string[];
+  specifications?: ProductSpecification[];
+  whatsIncluded?: string[];
+  deliveryInfo?: string;
+  returnAllowed?: boolean;
+  returnPeriodDays?: number | null;
+  exchangeAllowed?: boolean;
+  exchangePeriodDays?: number | null;
+  warrantyInfo?: string;
+  faqs?: ProductFaq[];
+  hsnCode?: string | null;
+  gstRatePercent?: number | null;
+  relatedProducts?: string[];
 }
 
 const VISIBLE_STATUS_VALUES = [...VISIBLE_PRODUCT_STATUSES, ...LEGACY_PRODUCT_STATUSES];
@@ -122,7 +139,27 @@ function toProductRecord(doc: PopulatedProduct): ProductRecord {
     featured: doc.featured,
     materialInfo: doc.materialInfo ?? '',
     manufacturingInfo: doc.manufacturingInfo ?? '',
+    primaryMaterial: isGstMaterialKey(doc.primaryMaterial) ? doc.primaryMaterial : null,
     color: doc.color ? { name: doc.color.name, hex: doc.color.hex } : null,
+    keyFeatures: doc.keyFeatures ?? [],
+    specifications: (doc.specifications ?? []).map((specification) => ({
+      label: specification.label,
+      value: specification.value,
+    })),
+    whatsIncluded: doc.whatsIncluded ?? [],
+    deliveryInfo: doc.deliveryInfo ?? '',
+    returnAllowed: doc.returnAllowed ?? false,
+    returnPeriodDays: doc.returnPeriodDays ?? null,
+    exchangeAllowed: doc.exchangeAllowed ?? false,
+    exchangePeriodDays: doc.exchangePeriodDays ?? null,
+    warrantyInfo: doc.warrantyInfo ?? '',
+    faqs: (doc.faqs ?? []).map((faq) => ({
+      question: faq.question,
+      answer: faq.answer,
+    })),
+    hsnCode: doc.hsnCode ?? null,
+    gstRatePercent: doc.gstRatePercent ?? null,
+    relatedProducts: (doc.relatedProducts ?? []).map((relatedId) => relatedId.toString()),
     createdAt: doc.createdAt?.toISOString() ?? '',
     updatedAt: doc.updatedAt?.toISOString() ?? '',
   };
@@ -326,6 +363,25 @@ export async function findExistingCollectionIds(ids: string[]): Promise<string[]
   return docs.map((doc) => doc._id.toString());
 }
 
+export async function findExistingProductIds(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return [];
+  await getMongoConnection();
+  const docs = await ProductModel.find({ _id: { $in: ids } }).select('_id').exec();
+  return docs.map((doc) => doc._id.toString());
+}
+
+export async function listVisibleProductsByIds(ids: string[]): Promise<ProductRecord[]> {
+  if (ids.length === 0) return [];
+  await getMongoConnection();
+  const docs = await ProductModel.find({
+    _id: { $in: ids },
+    status: { $in: VISIBLE_STATUS_VALUES },
+  })
+    .populate('categories collections')
+    .exec();
+  return docs.map((doc) => toProductRecord(doc as unknown as PopulatedProduct));
+}
+
 export async function createProduct(data: ProductData): Promise<AdminProductRecord> {
   await getMongoConnection();
   const created = await ProductModel.create(data);
@@ -366,8 +422,11 @@ export async function getActiveProductsBySlugs(slugs: string[]): Promise<ActiveP
     id: doc._id.toString(),
     slug: doc.slug,
     name: doc.name,
+    description: doc.description ?? '',
     price: doc.price,
     image: doc.images?.[0] ?? '',
+    hsnCode: doc.hsnCode ?? null,
+    gstRatePercent: doc.gstRatePercent ?? null,
     stockQuantity: doc.stockQuantity,
   }));
 }
@@ -404,6 +463,14 @@ export async function removeCategoryFromProducts(categoryId: string): Promise<vo
 export async function removeCollectionFromProducts(collectionId: string): Promise<void> {
   await getMongoConnection();
   await ProductModel.updateMany({ collections: collectionId }, { $pull: { collections: collectionId } }).exec();
+}
+
+export async function removeRelatedProductFromProducts(productId: string): Promise<void> {
+  await getMongoConnection();
+  await ProductModel.updateMany(
+    { relatedProducts: productId },
+    { $pull: { relatedProducts: productId } },
+  ).exec();
 }
 
 export async function countActiveProductsByCategory(): Promise<Record<string, number>> {

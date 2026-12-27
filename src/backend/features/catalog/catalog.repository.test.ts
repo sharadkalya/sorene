@@ -54,6 +54,7 @@ describe('catalog.repository products', () => {
       featured: false,
       materialInfo: '',
       manufacturingInfo: '',
+      primaryMaterial: 'cotton',
       color: { name: 'Sun bright', hex: '#ffffff' },
       stockQuantity: 6,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -68,7 +69,69 @@ describe('catalog.repository products', () => {
     expect(product?.id).toBe(id);
     expect(product?.stockQuantity).toBe(6);
     expect(product?.hoverImage).toBe('https://cdn.example.com/catalog/2.jpg');
+    expect(product?.primaryMaterial).toBe('cotton');
     expect(product?.color).toEqual({ name: 'Sun bright', hex: '#ffffff' });
+    expect(product?.keyFeatures).toEqual([]);
+    expect(product?.specifications).toEqual([]);
+    expect(product?.whatsIncluded).toEqual([]);
+    expect(product?.returnAllowed).toBe(false);
+    expect(product?.returnPeriodDays).toBeNull();
+    expect(product?.exchangeAllowed).toBe(false);
+    expect(product?.exchangePeriodDays).toBeNull();
+    expect(product?.faqs).toEqual([]);
+    expect(product?.relatedProducts).toEqual([]);
+  });
+
+  it('maps richer product information and related product ids', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    const relatedId = '507f1f77bcf86cd799439012';
+    const doc = {
+      _id: { toString: () => id },
+      name: 'The Arch Bag',
+      slug: 'the-arch-bag',
+      description: 'A structured handbag.',
+      price: 240,
+      compareAtPrice: 300,
+      images: [],
+      categories: [],
+      collections: [],
+      status: 'published',
+      featured: true,
+      materialInfo: '',
+      manufacturingInfo: '',
+      color: null,
+      stockQuantity: 0,
+      keyFeatures: ['Structured silhouette'],
+      specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
+      whatsIncluded: ['Dust bag'],
+      deliveryInfo: 'Ships in 3 days',
+      returnAllowed: true,
+      returnPeriodDays: 7,
+      exchangeAllowed: true,
+      exchangePeriodDays: 10,
+      warrantyInfo: '6 month warranty',
+      faqs: [{ question: 'Is it leather?', answer: 'Yes.' }],
+      relatedProducts: [{ toString: () => relatedId }],
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    };
+    findByIdMock.mockReturnValue({
+      populate: () => ({ exec: vi.fn().mockResolvedValue(doc) }),
+    } as never);
+
+    const product = await getAdminProductById(id);
+
+    expect(product?.keyFeatures).toEqual(['Structured silhouette']);
+    expect(product?.specifications).toEqual([{ label: 'Dimensions', value: '30 x 20 cm' }]);
+    expect(product?.whatsIncluded).toEqual(['Dust bag']);
+    expect(product?.deliveryInfo).toBe('Ships in 3 days');
+    expect(product?.returnAllowed).toBe(true);
+    expect(product?.returnPeriodDays).toBe(7);
+    expect(product?.exchangeAllowed).toBe(true);
+    expect(product?.exchangePeriodDays).toBe(10);
+    expect(product?.warrantyInfo).toBe('6 month warranty');
+    expect(product?.faqs).toEqual([{ question: 'Is it leather?', answer: 'Yes.' }]);
+    expect(product?.relatedProducts).toEqual([relatedId]);
   });
 
   it('filters featured products when requested', async () => {
@@ -117,5 +180,30 @@ describe('catalog.repository products', () => {
     const product = await getAdminProductById(id);
 
     expect(product?.status).toBe('published');
+  });
+
+  it('reads legacy products without a primary material as null', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    findByIdMock.mockReturnValue({
+      populate: () => ({
+        exec: vi.fn().mockResolvedValue({
+          _id: { toString: () => id },
+          name: 'Legacy Bag',
+          slug: 'legacy-bag',
+          description: '',
+          price: 100,
+          compareAtPrice: null,
+          images: [],
+          categories: [],
+          collections: [],
+          status: 'draft',
+          featured: false,
+        }),
+      }),
+    } as never);
+
+    const product = await getAdminProductById(id);
+
+    expect(product?.primaryMaterial).toBeNull();
   });
 });

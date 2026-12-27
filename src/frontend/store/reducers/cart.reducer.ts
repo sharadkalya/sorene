@@ -6,6 +6,9 @@ export function addItem(state: CartState, action: PayloadAction<AddCartItemInput
   const existing = state.items.find((item) => item.slug === slug);
   if (existing) {
     existing.quantity += quantity;
+    if (action.payload.gstRatePercent !== undefined) {
+      existing.gstRatePercent = action.payload.gstRatePercent;
+    }
     return;
   }
   state.items.push({
@@ -13,6 +16,7 @@ export function addItem(state: CartState, action: PayloadAction<AddCartItemInput
     name: action.payload.name,
     price: action.payload.price,
     image: action.payload.image,
+    gstRatePercent: action.payload.gstRatePercent ?? null,
     quantity,
   });
 }

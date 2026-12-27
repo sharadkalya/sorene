@@ -11,7 +11,7 @@ File: `src/backend/integrations/database/models/Subscriber.ts`
 Collection: `subscribers`
 Repository: `src/backend/features/subscribers/subscriber.repository.ts`
 
-Stores stay-tuned/waitlist signups from the public interest form (`POST /api/stay-tuned`).
+Stores stay-tuned signups from the public interest form (`POST /api/stay-tuned`).
 
 | Field | Type | Constraints |
 | --- | --- | --- |
@@ -25,6 +25,28 @@ Indexes: `{ email: 1 }` (also enforces uniqueness), `{ createdAt: -1 }` (admin l
 
 Persistence is an atomic upsert (`findOneAndUpdate` with `upsert: true`) keyed on `email`,
 so concurrent submissions for the same new address cannot race into a duplicate-key error.
+
+## WaitlistEntry
+
+File: `src/backend/integrations/database/models/WaitlistEntry.ts`
+Collection: `waitlistentries`
+Repository: `src/backend/features/waitlist/waitlist.repository.ts`
+
+Stores email and/or WhatsApp signups from the landing-page waitlist form (`POST /api/waitlist`).
+At least one contact method is required and validated server-side with Zod; email-only or
+WhatsApp-only signups are both valid.
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `email` | `String` | optional, trimmed, lowercased, ≤254 chars, email-shaped; unique when present |
+| `whatsapp` | `String` | optional, trimmed, ≤30 chars |
+| `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
+
+Indexes: `{ email: 1 }` (unique sparse), `{ whatsapp: 1 }`, `{ createdAt: -1 }`.
+
+Persistence uses an upsert keyed on `email` when present, otherwise on `whatsapp`, so repeat
+submissions update the existing entry (and a repeat email submission can attach a WhatsApp
+number) instead of creating duplicates.
 
 ## SiteSettings
 
@@ -98,7 +120,7 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | `name` | `String` | required, trimmed, ≤160 chars |
 | `slug` | `String` | required, unique, lowercased, generated from `name` |
 | `description` | `String` | optional, default `''` |
-| `price` | `Number` | default `0`, ≥0 |
+| `price` | `Number` | default `0`, ≥0; final customer price inclusive of applicable GST and shipping |
 | `compareAtPrice` | `Number` | optional, default `null`, ≥0; used for "was" price display |
 | `images` | `[String]` | default `[]`, ≤12; public R2 URLs |
 | `hoverImage` | `String` | optional, default `null`, ≤1000; admin-selected hover image URL that must be one of `images`; on product cards, falls back to the second image when unset, and resolves to `null` when the product has fewer than two images |
@@ -108,8 +130,22 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | `featured` | `Boolean` | default `false`; shows the product in the Featured listing filter |
 | `materialInfo` | `String` | optional, default `''`, ≤500; shown on the product detail page |
 | `manufacturingInfo` | `String` | optional, default `''`, ≤500; shown on the product detail page |
+| `primaryMaterial` | `String` | enum `artificial_leather` / `plastic_pvc` / `textile_polyester` / `cotton` / `jute` / `other` (see `src/common/gst/gst-material-mappings.ts`); new products default to `artificial_leather`, legacy products without a value read as `null` |
 | `color` | `{ name, hex }` | optional, default `null`; `name` is 1-60 chars, `hex` is `#rgb` or `#rrggbb`, normalized to lowercase `#rrggbb` |
 | `stockQuantity` | `Number` | default `0`, ≥0 integer; internal-only - never returned by storefront APIs |
+| `keyFeatures` | `[String]` | default `[]`, ≤20 entries, each ≤300 chars; optional product detail highlights |
+| `specifications` | `[{ label, value }]` | default `[]`, ≤30 entries; `label` ≤120 chars, `value` ≤500 chars |
+| `whatsIncluded` | `[String]` | default `[]`, ≤30 entries, each ≤300 chars; package contents |
+| `deliveryInfo` | `String` | optional, default `''`, ≤2000 chars; shown on the product detail page |
+| `returnAllowed` | `Boolean` | no model default; new products default to `true` in the service, legacy records without the field read as `false` |
+| `returnPeriodDays` | `Number` | optional, default `null`, 1-365 whole days; new products default to `7` in the service |
+| `exchangeAllowed` | `Boolean` | no model default; new products default to `true` in the service, legacy records without the field read as `false` |
+| `exchangePeriodDays` | `Number` | optional, default `null`, 1-365 whole days; new products default to `7` in the service |
+| `warrantyInfo` | `String` | optional, default `''`, ≤2000 chars; shown on the product detail page |
+| `faqs` | `[{ question, answer }]` | default `[]`, ≤20 entries; `question` ≤300 chars, `answer` ≤2000 chars |
+| `hsnCode` | `String` | optional, default `null`; 4-8 digit HSN code; suggested from `primaryMaterial` in the admin editor and stored on the product; legacy products are not backfilled; required (with `gstRatePercent`) before an order item can generate a tax invoice |
+| `gstRatePercent` | `Number` | optional, default `null`, 0-100; product-specific GST rate used for inclusive tax extraction; suggested from `primaryMaterial` in the admin editor and stored on the product; legacy products without a value keep the existing 18% fallback for display calculations, but tax invoice creation refuses to fall back silently and requires a configured valid rate |
+| `relatedProducts` | `[ObjectId ref Product]` | default `[]`, ≤12 entries; admin-selected related products shown on the product detail page; references are removed when a product is deleted |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 
 Indexes: `{ slug: 1 }` (unique), `{ status: 1, featured: -1, createdAt: -1 }`.
@@ -118,7 +154,22 @@ A product can be created as a draft with only a name and optional categories/col
 description defaults to `''` and its price to `0` until completed on the edit page.
 
 The service validates that every `categories`/`collections` id exists before persisting, so
-products cannot reference a deleted taxonomy.
+products cannot reference a deleted taxonomy. Related product ids are validated the same way,
+and a product cannot reference itself.
+
+Return and exchange defaults (`true` / `true` / `7` days / `7` days) are applied by the service
+only when creating a new product. Legacy records without these fields are not backfilled: they
+read as disabled with a `null` period, so existing storefront displays do not change until an
+admin explicitly configures them. When a return or exchange is enabled, its period is required.
+
+Storefront related products are driven only by the admin-selected `relatedProducts` list. The
+storefront response omits related products that are hidden (draft/archived) or deleted.
+
+GST/HSN suggestions are centralized in `src/common/gst/gst-material-mappings.ts` and imported
+directly by both the admin product editor and backend validation. The mappings are provisional
+suggestions, not a definitive legal classification; admins may override HSN and GST independently.
+Products store the actual `primaryMaterial`, `hsnCode` and `gstRatePercent`, so later mapping
+changes do not alter existing products or invoices.
 
 ## Customer
 
@@ -175,11 +226,12 @@ viewing happens via `GET /api/admin/orders`.
 | `address` | `Address` subdocument | snapshot of the delivery address |
 | `items` | `[OrderItem]` | array of line items (see below) |
 | `subtotal` | `Number` | sum of line totals, computed server-side |
-| `total` | `Number` | equals `subtotal` (no shipping implemented yet) |
+| `total` | `Number` | equals `subtotal`; product prices are inclusive of applicable GST and shipping, so no separate charges are added |
 | `status` | `String` | enum `pending` / `processing` / `ready_to_dispatch` / `dispatched` / `out_for_delivery` / `delivered` / `cancellation_requested` / `cancelled` / `refunded`, default `pending` |
 | `payment` | `OrderPayment` subdocument | payment confirmation (see below), optional until paid |
 | `deliveredAt` | `Date` | optional; set when the order is marked `delivered` - starts the return window |
 | `return` | `Return` subdocument | return request (see below), optional until a return is requested |
+| `invoice` | `OrderInvoice` subdocument | immutable tax invoice snapshot (see below), created with the order; legacy orders have none |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 
 OrderPayment subdocument:
@@ -207,16 +259,60 @@ OrderItem subdocument:
 | --- | --- | --- |
 | `slug` | `String` | required; product slug at order time |
 | `name` | `String` | required; snapshot |
+| `description` | `String` | optional; product description snapshot |
 | `price` | `Number` | required; snapshot (server-side, never client-supplied) |
 | `image` | `String` | snapshot of the first product image |
+| `hsnCode` | `String` | optional, default `null`; snapshot at order time |
+| `gstRatePercent` | `Number` | optional, default `null`; snapshot at order time |
 | `quantity` | `Number` | required, integer ≥1 |
 | `lineTotal` | `Number` | `price × quantity` |
 
-Indexes: `{ number: 1 }` (unique), `{ customerId: 1 }`, `{ createdAt: -1 }`, `{ status: 1, createdAt: -1 }`.
+OrderInvoice subdocument (immutable snapshot used for PDF rendering):
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `number` | `String` | required; unique across orders, consecutive per Indian financial year (for example `SRV/2026-27/0001`) |
+| `financialYear` | `String` | required; Indian FY label such as `2026-27` |
+| `issueDate` | `Date` | required; set when the order is placed |
+| `placeOfSupply` | `String` | required; customer shipping state |
+| `supplyType` | `String` | enum `intra_state` / `inter_state` |
+| `seller` | `{ legalName, tradeName, constitution, gstin, registeredAddress, registeredState, registeredStateCode }` | seller GST snapshot |
+| `customer` | `{ name, phone, email?, gstin? }` | customer contact snapshot |
+| `billingAddress` / `shippingAddress` | `Address` snapshots | from the checkout delivery address |
+| `items` | `[InvoiceItem]` | per-line HSN, quantity, unit price, taxable value, GST rate, CGST/SGST/IGST and tax totals in paise |
+| `totals` | `{ totalPaise, taxableValuePaise, gstPaise, cgstPaise, sgstPaise, igstPaise, totalTaxPaise }` | order tax totals in paise |
+| `shippingIncluded` | `Boolean` | default `true`; shipping is included in product prices |
+
+Indexes: `{ number: 1 }` (unique), `{ 'invoice.number': 1 }` (unique, sparse), `{ customerId: 1 }`, `{ createdAt: -1 }`, `{ status: 1, createdAt: -1 }`.
 
 Prices are always resolved server-side from the catalog; the client only submits slugs and
 quantities. Products with a positive `stockQuantity` are checked and atomically decremented
-when the order is placed (after payment verification), so stock cannot be oversold.
+when the order is placed (after payment verification), so stock cannot be oversold. Each order
+item snapshots the product's HSN code and GST rate at order time. Order resolution and invoice
+creation reject items without a valid HSN code (4-8 digits) or GST rate (0-100), so a product
+without a valid GST classification cannot silently generate a tax invoice. The tax invoice is
+issued at order placement (after payment verification) and stores the complete seller, customer,
+address, product, HSN, rate and tax snapshot so downloads never change when products, rates or
+seller settings change. Owner/CA confirmation is still required for the legal invoice issuance
+date (for example whether dispatch date should govern goods).
+
+## InvoiceCounter
+
+File: `src/backend/integrations/database/models/InvoiceCounter.ts`
+Collection: `invoicecounters`
+Repository: `src/backend/features/orders/orders.repository.ts`
+
+One atomic counter document per financial year (`_id` is the FY label such as `2026-27`).
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `_id` | `String` | financial year label |
+| `sequence` | `Number` | required, default `0`, min `0`; incremented with an atomic `$inc` upsert during order creation |
+| `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
+
+The order invoice number is formatted from the incremented sequence, so concurrent order
+creation cannot allocate the same number. Order-number collision retries reuse the already
+allocated invoice number.
 
 ## OtpChallenge
 

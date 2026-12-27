@@ -135,6 +135,16 @@ describe('updateCustomerProfile', () => {
     expect(repoUpdateProfileMock).toHaveBeenCalledWith('c1', { name: 'Jane' });
   });
 
+  it('passes through and clears a GSTIN when the key is provided', async () => {
+    repoUpdateProfileMock.mockResolvedValue(customerRecord({ gstin: '27AYNPV5084E1ZU' }));
+
+    await updateCustomerProfile('c1', { gstin: '27aynpv5084e1zu' });
+    expect(repoUpdateProfileMock).toHaveBeenLastCalledWith('c1', { gstin: '27AYNPV5084E1ZU' });
+
+    await updateCustomerProfile('c1', { gstin: '' });
+    expect(repoUpdateProfileMock).toHaveBeenLastCalledWith('c1', { gstin: '' });
+  });
+
   it('throws NOT_FOUND when the customer does not exist', async () => {
     repoUpdateProfileMock.mockResolvedValue(null);
     await expect(updateCustomerProfile('missing', { name: 'Jane' })).rejects.toMatchObject({

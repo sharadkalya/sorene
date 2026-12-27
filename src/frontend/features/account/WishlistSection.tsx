@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { INCLUSIVE_PRICE_NOTE } from '@/common/pricing';
 import Button from '@/frontend/components/Button';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import type { WishlistProductSummary } from '@/frontend/features/wishlist/types';
@@ -18,6 +19,7 @@ export default function WishlistSection({ products }: WishlistSectionProps) {
             Manage
           </Button>
         </div>
+        <p className="text-xs text-base-content/60">{INCLUSIVE_PRICE_NOTE}</p>
         {products.length === 0 ? (
           <p className="text-sm text-base-content/60">No wishlisted items yet.</p>
         ) : (

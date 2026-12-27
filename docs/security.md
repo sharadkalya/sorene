@@ -30,12 +30,21 @@ its own identity.
 - Secrets live only in environment variables; `.env*` is gitignored (`.env.example` is the only committed env file, with placeholders).
 - Never prefix secrets with `NEXT_PUBLIC_`; that exposes them to the browser.
 - All env reads go through `src/common/env.ts`, which fails fast on missing required values.
+- Seller tax configuration (`GST_LEGAL_NAME`, `GST_TRADE_NAME`, optional `GST_CONSTITUTION`, `GSTIN`, `GST_REGISTERED_STATE`, `GST_REGISTERED_STATE_CODE`, `GST_REGISTERED_ADDRESS`) is server-only and never prefixed with `NEXT_PUBLIC_`. `GST_LEGAL_NAME` is required with no brand fallback. New orders snapshot these values (plus tax rates and HSN codes) so downloaded invoices do not change when settings or products change.
+
+## Tax invoices
+
+- `GET /api/customer/orders/[id]/invoice` requires a customer session, scopes the lookup to the session customer, and returns 404 for another customer's order or a legacy order without a saved invoice.
+- `GET /api/admin/orders/[id]/invoice` requires an admin session.
+- PDFs are rendered server-side with `@react-pdf/renderer` from the stored order invoice snapshot only. Invoice numbers use an atomic per-financial-year counter and are never regenerated on download.
 
 ## API validation
 
 - All untrusted input is validated at the API boundary with Zod (`*.validation.ts`), reused by the service.
 - Identifiers, enums (themes), string lengths, and formats (email) are constrained; unknown themes are rejected.
 - Server-recalculated values are authoritative; never trust client-supplied prices/totals/roles.
+- `POST /api/contact` validates input with Zod, is rate-limited, and emails the fixed support address (`hello@sorvenestudio.com`) through Resend; message content is escaped in the HTML email body.
+- `POST /api/waitlist` validates input with Zod server-side, requires an email or WhatsApp number, and is rate-limited before persisting a `WaitlistEntry` in MongoDB. The browser only shows the thank-you message after the save succeeds.
 
 ## Storage & files
 
@@ -81,6 +90,8 @@ its own identity.
 | `POST /api/admin/logout` | none (clears cookie) |
 | `GET /api/settings` | public (theme is not secret) |
 | `POST /api/stay-tuned` | public (rate-limit as abuse control) |
+| `POST /api/contact` | public (rate-limited; validated and emailed to support) |
+| `POST /api/waitlist` | public (rate-limited; validated and persisted) |
 | `POST /api/customer/otp/request` | public (rate-limited) |
 | `POST /api/customer/otp/verify` | public (rate-limited + attempt-limited) |
 | `DELETE /api/customer/session` | none (clears cookie) |
@@ -92,6 +103,8 @@ its own identity.
 | `POST /api/payments/create-order` | Customer session (+ rate limit) |
 | `POST /api/payments/verify` | Customer session |
 | `POST /api/customer/orders/[id]/cancel` | Customer session |
+| `GET /api/customer/orders/[id]/invoice` | Customer session (own order) |
+| `GET /api/admin/orders/[id]/invoice` | Admin session |
 | `GET /`, admin pages | `/admin` and `/admin/subscribers` require admin session |
 
 ## Dependency & configuration hygiene

@@ -9,12 +9,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
 
   const staticRoutes = ['', '/shop', '/blog'];
-  const entries: MetadataRoute.Sitemap = staticRoutes.map((path) => ({
-    url: `${siteUrl}${path}`,
-    lastModified: new Date(),
-    changeFrequency: 'weekly',
-    priority: 1,
-  }));
+  const contentRoutes = [
+    '/about',
+    '/contact',
+    '/faq',
+    '/shipping',
+    '/returns',
+    '/cancellation',
+    '/payment-information',
+    '/terms',
+    '/privacy',
+  ];
+  const entries: MetadataRoute.Sitemap = [
+    ...staticRoutes.map((path) => ({
+      url: `${siteUrl}${path}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly' as const,
+      priority: 1,
+    })),
+    ...contentRoutes.map((path) => ({
+      url: `${siteUrl}${path}`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    })),
+  ];
 
   try {
     const posts = await listStorefrontPosts();
