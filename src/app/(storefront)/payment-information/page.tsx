@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
+import BrandName from '@/frontend/components/BrandName';
 import ContentPage from '@/frontend/features/storefront/ContentPage';
 
 export const metadata: Metadata = {
   title: 'Payment Information - SORvÈNE',
   description:
-    'Accepted online payment methods at Sorvene: credit cards, debit cards and UPI. Cash on Delivery is not available.',
+    'Accepted online payment methods at SORvÈNE: credit cards, debit cards and UPI. Cash on Delivery is not available.',
 };
 
 /** Storefront: payment information. */
@@ -12,7 +13,9 @@ export default function PaymentInformationPage() {
   return (
     <ContentPage title="Payment Information">
       <div className="space-y-4">
-        <p>Sorvene currently accepts the following online payment methods:</p>
+        <p>
+          <BrandName /> currently accepts the following online payment methods:
+        </p>
         <ul className="list-disc pl-6 space-y-2">
           <li>Credit Cards (CC)</li>
           <li>Debit Cards (DC)</li>

@@ -52,6 +52,7 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 
 | Component | Intended usage |
 | --- | --- |
+| `BrandName` | Canonical SORvÈNE wordmark using the Cormorant serif styling shared by the home and storefront. |
 | `Button` | DaisyUI `btn` with typed `variant`, `size`, `shape` and optional `href` link mode. Use for all actions and link buttons. |
 | `Badge` | DaisyUI `badge` with typed `variant` / `size` and span, button or link mode. |
 | `TextInput` | Shared text/email/password/number input; `input` + size + `variant` (`default` or `underline`) + full width, forwardRef. |

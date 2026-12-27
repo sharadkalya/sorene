@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import BrandName from '@/frontend/components/BrandName';
 import ContentPage, {
   ContentSection,
 } from '@/frontend/features/storefront/ContentPage';
 
 export const metadata: Metadata = {
   title: 'Terms and Conditions - SORvÈNE',
-  description: 'Terms and Conditions for using the Sorvene website and placing orders.',
+  description: 'Terms and Conditions for using the SORvÈNE website and placing orders.',
 };
 
 /** Storefront: terms and conditions. */
@@ -14,7 +15,7 @@ export default function TermsPage() {
   return (
     <ContentPage title="Terms and Conditions">
       <ContentSection heading="1. Introduction">
-        <p>Welcome to Sorvene.</p>
+        <p>Welcome to <BrandName />.</p>
         <p>
           By accessing or using our website, you agree to these Terms and Conditions. Please read
           them carefully before placing an order.
@@ -40,8 +41,8 @@ export default function TermsPage() {
         </p>
         <p>No additional GST or shipping charges are added during checkout.</p>
         <p>
-          Sorvene accepts Credit Cards, Debit Cards and UPI through the payment options provided
-          during checkout.
+          <BrandName /> accepts Credit Cards, Debit Cards and UPI through the payment options
+          provided during checkout.
         </p>
         <p>Cash on Delivery is not available.</p>
       </ContentSection>
@@ -49,7 +50,8 @@ export default function TermsPage() {
       <ContentSection heading="4. Orders">
         <p>An order is subject to successful payment and confirmation.</p>
         <p>
-          Sorvene reserves the right to review an order where necessary, subject to applicable law.
+          <BrandName /> reserves the right to review an order where necessary, subject to applicable
+          law.
         </p>
       </ContentSection>
 
@@ -63,7 +65,7 @@ export default function TermsPage() {
 
       <ContentSection heading="6. Returns and Refunds">
         <p>
-          Returns and refunds are governed by the Sorvene{' '}
+          Returns and refunds are governed by the <BrandName />{' '}
           <Link href="/returns" className="text-primary hover:underline">
             Returns and Refunds Policy
           </Link>{' '}
@@ -98,7 +100,7 @@ export default function TermsPage() {
 
       <ContentSection heading="10. Changes to These Terms">
         <p>
-          Sorvene may update these Terms and Conditions when necessary. Updated terms will be
+          <BrandName /> may update these Terms and Conditions when necessary. Updated terms will be
           published on this page.
         </p>
       </ContentSection>
@@ -109,7 +111,7 @@ export default function TermsPage() {
           <Link href="/contact" className="text-primary hover:underline">
             contact information
           </Link>{' '}
-          published on the official Sorvene website.
+          published on the official <BrandName /> website.
         </p>
       </ContentSection>
     </ContentPage>

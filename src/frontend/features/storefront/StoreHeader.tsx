@@ -8,6 +8,7 @@ import { selectWishlistCount } from '@/frontend/store/selectors/wishlist.selecto
 import CatalogSearch from './CatalogSearch';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import BrandName from '@/frontend/components/BrandName';
 
 interface StoreHeaderProps {
   isAuthenticated: boolean;
@@ -26,8 +27,8 @@ export default function StoreHeader({ isAuthenticated, wishlistCount }: StoreHea
       <header className="sticky top-0 z-40 bg-base-100/90 backdrop-blur border-b border-base-300">
         <div className="navbar max-w-7xl mx-auto px-4">
           <div className="navbar-start">
-            <Link href="/" className="text-xl font-semibold tracking-wide">
-              SORvÈNE
+            <Link href="/" className="text-xl leading-none">
+              <BrandName />
             </Link>
           </div>
 

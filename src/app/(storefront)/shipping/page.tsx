@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import BrandName from '@/frontend/components/BrandName';
 import ContentPage, {
   ContentSection,
 } from '@/frontend/features/storefront/ContentPage';
@@ -6,7 +7,7 @@ import ContentPage, {
 export const metadata: Metadata = {
   title: 'Shipping Policy - SORvÈNE',
   description:
-    'Information about Sorvene delivery locations, delivery charges, delivery timelines, order processing and tracking.',
+    'Information about SORvÈNE delivery locations, delivery charges, delivery timelines, order processing and tracking.',
 };
 
 /** Storefront: shipping policy. */
@@ -16,8 +17,8 @@ export default function ShippingPage() {
       title="Shipping Policy"
       intro={
         <p>
-          Thank you for shopping with Sorvene. We aim to make your shopping and delivery experience
-          straightforward.
+          Thank you for shopping with <BrandName />. We aim to make your shopping and delivery
+          experience straightforward.
         </p>
       }
     >
@@ -39,15 +40,21 @@ export default function ShippingPage() {
         <p>
           Delivery timelines may vary depending on your location and shipping arrangements.
         </p>
-        <p>Please refer to the delivery information displayed during checkout.</p>
-        <p>We do not publish a fixed delivery guarantee unless one is explicitly confirmed for your order.</p>
+        <p>
+          Please refer to the delivery information displayed during checkout.
+        </p>
+        <p>
+          We do not publish a fixed delivery guarantee unless one is explicitly confirmed for your
+          order.
+        </p>
       </ContentSection>
 
       <ContentSection heading="4. Order Processing">
         <p>Orders are processed after successful payment confirmation.</p>
         <p>
-          Processing and dispatch updates will be communicated through the channels supported by
-          Sorvene.
+          Processing and dispatch updates will be communicated through the channels
+          supported by{' '}
+          <BrandName />.
         </p>
       </ContentSection>
 
@@ -60,7 +67,7 @@ export default function ShippingPage() {
 
       <ContentSection heading="6. Damaged Deliveries">
         <p>
-          If your order arrives damaged, please contact Sorvene with your order details and
+          If your order arrives damaged, please contact <BrandName /> with your order details and
           photographs of the package and product.
         </p>
         <p>Our team will review the issue and assist you.</p>
