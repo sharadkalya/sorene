@@ -78,7 +78,7 @@ Storefront taxonomy for organizing products (a product can belong to many catego
 | `name` | `String` | required, trimmed, ≤120 chars |
 | `slug` | `String` | required, unique, lowercased, generated from `name` (suffixed on collision) |
 | `description` | `String` | optional, default `''`, ≤600 chars |
-| `imageUrl` | `String` | optional, default `''`; public R2 URL set via `/api/admin/media` |
+| `imageUrl` | `String` | optional, default `''`; public R2 URL set via `/api/admin/media/presign` + `/api/admin/media/confirm` |
 | `isActive` | `Boolean` | default `true`; hidden categories are excluded from the storefront |
 | `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
 

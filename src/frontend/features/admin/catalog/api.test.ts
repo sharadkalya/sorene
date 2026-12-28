@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProduct, deleteProduct, updateProduct } from './api';
+import {
+  createProduct,
+  deleteProduct,
+  presignCatalogImages,
+  updateProduct,
+  uploadCatalogImages,
+} from './api';
 
 function mockResponse(
   body: unknown,
@@ -87,5 +93,105 @@ describe('catalog product api', () => {
       mockResponse({ success: false, error: { message: 'Product not found.' } }, { ok: false, status: 404 }),
     );
     await expect(deleteProduct('p2')).rejects.toThrow('Product not found.');
+  });
+});
+
+describe('catalog image upload api', () => {
+  it('presigns, uploads each image to R2, then confirms', async () => {
+    const file = new File(['hello'], 'photo.jpg', { type: 'image/jpeg' });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        mockResponse({
+          success: true,
+          files: [
+            {
+              key: 'catalog/k1.jpg',
+              url: 'https://cdn.example.com/catalog/k1.jpg',
+              uploadUrl: 'https://r2.example.com/upload/k1',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(mockResponse({}, { status: 200 }))
+      .mockResolvedValueOnce(
+        mockResponse({
+          success: true,
+          files: [
+            {
+              key: 'catalog/k1.jpg',
+              url: 'https://cdn.example.com/catalog/k1.jpg',
+              size: 5,
+            },
+          ],
+        }),
+      );
+
+    const uploaded = await uploadCatalogImages([file]);
+
+    expect(uploaded).toEqual([
+      { name: 'photo.jpg', url: 'https://cdn.example.com/catalog/k1.jpg', size: 5 },
+    ]);
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      '/api/admin/media/presign',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ files: [{ name: 'photo.jpg', type: 'image/jpeg', size: 5 }] }),
+      }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      'https://r2.example.com/upload/k1',
+      expect.objectContaining({
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/jpeg' },
+        body: file,
+      }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      '/api/admin/media/confirm',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ keys: ['catalog/k1.jpg'] }),
+      }),
+    );
+  });
+
+  it('throws the server message when presign fails', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      mockResponse(
+        { success: false, error: { message: 'Unsupported image type: application/pdf' } },
+        { ok: false, status: 400 },
+      ),
+    );
+
+    await expect(
+      presignCatalogImages([{ name: 'doc.pdf', type: 'application/pdf', size: 10 }]),
+    ).rejects.toThrow('Unsupported image type: application/pdf');
+  });
+
+  it('does not confirm when the direct R2 upload fails', async () => {
+    const file = new File(['hello'], 'photo.jpg', { type: 'image/jpeg' });
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        mockResponse({
+          success: true,
+          files: [
+            {
+              key: 'catalog/k1.jpg',
+              url: 'https://cdn.example.com/catalog/k1.jpg',
+              uploadUrl: 'https://r2.example.com/upload/k1',
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(mockResponse({}, { ok: false, status: 403 }));
+
+    await expect(uploadCatalogImages([file])).rejects.toThrow(
+      'Could not upload the image to storage. Please try again.',
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 });

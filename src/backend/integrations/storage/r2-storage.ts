@@ -1,11 +1,14 @@
 import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
 import { getR2BucketName, getR2PublicUrl } from '@/common/env';
+import { MAX_IMAGE_UPLOAD_BYTES } from '@/common/media';
 import { AppError } from '@/backend/errors';
 import { getR2Client } from './r2-client';
 
@@ -29,7 +32,9 @@ export interface UploadedImage {
   url: string;
 }
 
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10MB per image.
+export const MAX_IMAGE_BYTES = MAX_IMAGE_UPLOAD_BYTES;
+
+export const PRESIGNED_UPLOAD_EXPIRES_SECONDS = 300;
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -39,6 +44,23 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/gif': 'gif',
   'image/svg+xml': 'svg',
 };
+
+/** True when the content type is an image format we accept and store. */
+export function isSupportedImageType(contentType: string): boolean {
+  return Boolean(IMAGE_EXTENSIONS[contentType]);
+}
+
+function imageExtensionFor(contentType: string): string {
+  const extension = IMAGE_EXTENSIONS[contentType];
+  if (!extension) {
+    throw new AppError('VALIDATION_ERROR', `Unsupported image type: ${contentType || 'unknown'}`);
+  }
+  return extension;
+}
+
+function buildObjectKey(folder: string, extension: string): string {
+  return `${folder.replace(/^\/+|\/+$/g, '')}/${randomUUID()}.${extension}`;
+}
 
 /** Build the public URL for a stored object key. */
 export function buildPublicUrl(key: string): string {
@@ -55,15 +77,12 @@ export async function uploadImage(opts: {
   contentType: string;
   folder: string;
 }): Promise<UploadedImage> {
-  const extension = IMAGE_EXTENSIONS[opts.contentType];
-  if (!extension) {
-    throw new AppError('VALIDATION_ERROR', `Unsupported image type: ${opts.contentType || 'unknown'}`);
-  }
+  const extension = imageExtensionFor(opts.contentType);
   if (opts.buffer.length > MAX_IMAGE_BYTES) {
     throw new AppError('VALIDATION_ERROR', 'Each image must be smaller than 10MB.');
   }
 
-  const key = `${opts.folder.replace(/^\/+|\/+$/g, '')}/${randomUUID()}.${extension}`;
+  const key = buildObjectKey(opts.folder, extension);
   const client = getR2Client();
 
   await client.send(
@@ -76,6 +95,67 @@ export async function uploadImage(opts: {
   );
 
   return { key, url: buildPublicUrl(key) };
+}
+
+export interface PresignedImageUpload {
+  key: string;
+  url: string;
+  uploadUrl: string;
+}
+
+/**
+ * Issue a short-lived presigned PUT URL so the browser can upload an image
+ * directly to R2 without sending it through the app server.
+ */
+export async function createPresignedImageUpload(opts: {
+  contentType: string;
+  folder: string;
+}): Promise<PresignedImageUpload> {
+  const extension = imageExtensionFor(opts.contentType);
+  const key = buildObjectKey(opts.folder, extension);
+  const client = getR2Client();
+  const uploadUrl = await getSignedUrl(
+    client,
+    new PutObjectCommand({
+      Bucket: getR2BucketName(),
+      Key: key,
+      ContentType: opts.contentType,
+    }),
+    { expiresIn: PRESIGNED_UPLOAD_EXPIRES_SECONDS },
+  );
+
+  return { key, url: buildPublicUrl(key), uploadUrl };
+}
+
+export interface StoredObjectInfo {
+  size: number;
+  contentType: string;
+}
+
+function isNotFoundError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return (
+    candidate.$metadata?.httpStatusCode === 404 ||
+    candidate.name === 'NotFound' ||
+    candidate.name === 'NoSuchKey'
+  );
+}
+
+/** Read stored object metadata, or null when the key does not exist. */
+export async function getStoredObjectInfo(key: string): Promise<StoredObjectInfo | null> {
+  try {
+    const response = await getR2Client().send(
+      new HeadObjectCommand({ Bucket: getR2BucketName(), Key: key }),
+    );
+    return {
+      size: response.ContentLength ?? 0,
+      contentType: response.ContentType ?? '',
+    };
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
 }
 
 /** Every object key currently stored in the configured bucket. */

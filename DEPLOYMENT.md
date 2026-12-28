@@ -47,6 +47,23 @@ This application requires the following environment variables to be set:
 
 4. Redeploy your application after adding the environment variable
 
+### Cloudflare R2 CORS (admin image uploads)
+
+Admin catalog images upload directly from the browser to R2 using short-lived presigned PUT URLs, so they never pass through Vercel's 4.5MB request body limit. Add a CORS policy to the R2 bucket (Cloudflare Dashboard -> R2 -> bucket -> Settings -> CORS Policy) allowing `PUT` with the `Content-Type` header from each site origin, for example:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://sorvenestudio.com", "http://localhost:3000"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "MaxAgeSeconds": 300
+  }
+]
+```
+
+Images are compressed in the browser before upload, and the server re-checks the stored object's type and size (max 10MB) after upload.
+
 ### Important Notes
 
 - The application will use a default theme (`sorvene`) during build phase when MongoDB is not accessible

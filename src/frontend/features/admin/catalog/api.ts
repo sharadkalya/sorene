@@ -105,3 +105,98 @@ export async function deleteProduct(id: string): Promise<void> {
     throw new Error(data.error?.message || 'Could not delete the product. Please try again.');
   }
 }
+
+export interface CatalogImageMetadata {
+  name: string;
+  type: string;
+  size: number;
+}
+
+export interface PresignedCatalogUpload {
+  key: string;
+  url: string;
+  uploadUrl: string;
+}
+
+export interface ConfirmedCatalogImage {
+  key: string;
+  url: string;
+  size: number;
+}
+
+export interface UploadedCatalogImage {
+  name: string;
+  url: string;
+  size: number;
+}
+
+async function postMediaJson<T>(url: string, body: unknown, fallbackMessage: string): Promise<T[]> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await readJson<{ files: T[] }>(response);
+  if (!response.ok || data.success === false || !Array.isArray(data.files)) {
+    throw new Error(data.error?.message || fallbackMessage);
+  }
+  return data.files;
+}
+
+/** Ask the server for short-lived R2 presigned PUT URLs for each image. */
+export function presignCatalogImages(files: CatalogImageMetadata[]): Promise<PresignedCatalogUpload[]> {
+  return postMediaJson<PresignedCatalogUpload>(
+    '/api/admin/media/presign',
+    { files },
+    'Could not start the image upload. Please try again.',
+  );
+}
+
+/** Verify uploaded R2 objects and get their public URLs. */
+export function confirmCatalogImages(keys: string[]): Promise<ConfirmedCatalogImage[]> {
+  return postMediaJson<ConfirmedCatalogImage>(
+    '/api/admin/media/confirm',
+    { keys },
+    'Could not confirm the image upload. Please try again.',
+  );
+}
+
+/**
+ * Upload images directly to R2 using presigned URLs, then confirm the stored
+ * objects with the server. Keeps large payloads off the app server.
+ */
+export async function uploadCatalogImages(files: File[]): Promise<UploadedCatalogImage[]> {
+  const presigned = await presignCatalogImages(
+    files.map((file) => ({ name: file.name, type: file.type, size: file.size })),
+  );
+  if (presigned.length !== files.length) {
+    throw new Error('Could not start the image upload. Please try again.');
+  }
+
+  const nameByKey = new Map(presigned.map((upload, index) => [upload.key, files[index].name]));
+
+  for (let index = 0; index < presigned.length; index += 1) {
+    const upload = presigned[index];
+    const file = files[index];
+    let response: Response;
+    try {
+      response = await fetch(upload.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type },
+        body: file,
+      });
+    } catch {
+      throw new Error('Could not upload the image to storage. Please check your connection and try again.');
+    }
+    if (!response.ok) {
+      throw new Error('Could not upload the image to storage. Please try again.');
+    }
+  }
+
+  const confirmed = await confirmCatalogImages(presigned.map((upload) => upload.key));
+  return confirmed.map((item) => ({
+    name: nameByKey.get(item.key) ?? '',
+    url: item.url,
+    size: item.size,
+  }));
+}

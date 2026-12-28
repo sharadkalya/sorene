@@ -1,8 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { MAX_IMAGE_UPLOAD_BYTES } from '@/common/media';
 import Button from '@/frontend/components/Button';
 import FileInput from '@/frontend/components/FileInput';
+import { uploadCatalogImages } from './api';
+import { compressImageIfNeeded } from './image-compression';
 
 interface ImageUploaderProps {
   images: string[];
@@ -11,8 +14,9 @@ interface ImageUploaderProps {
 }
 
 /**
- * Reusable R2-backed image uploader for the admin catalog. Selecting files
- * uploads them to /api/admin/media and appends the returned public URLs.
+ * Reusable R2-backed image uploader for the admin catalog. Large photos are
+ * compressed in the browser, then uploaded directly to R2 via presigned URLs
+ * and appended as public URLs.
  */
 export default function ImageUploader({ images, onChange, max = 12 }: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -37,21 +41,20 @@ export default function ImageUploader({ images, onChange, max = 12 }: ImageUploa
     setError('');
 
     try {
-      const formData = new FormData();
-      files.forEach((file) => formData.append('files', file));
-
-      const response = await fetch('/api/admin/media', { method: 'POST', body: formData });
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        setError(data?.error?.message || 'Upload failed. Please try again.');
+      const prepared = await Promise.all(files.map((file) => compressImageIfNeeded(file)));
+      if (prepared.some((file) => file.size > MAX_IMAGE_UPLOAD_BYTES)) {
+        setError('Each image must be smaller than 10MB.');
         return;
       }
 
-      const urls: string[] = data.files.map((file: { url: string }) => file.url);
-      onChange([...images, ...urls]);
-    } catch {
-      setError('Upload failed. Please check your connection and try again.');
+      const uploaded = await uploadCatalogImages(prepared);
+      onChange([...images, ...uploaded.map((file) => file.url)]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Upload failed. Please check your connection and try again.',
+      );
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';

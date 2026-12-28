@@ -51,7 +51,8 @@ its own identity.
 - Product media is stored in Cloudflare R2 via the S3-compatible API; the client lives in `backend/integrations/storage/` and all credentials stay server-side.
 - `GET /api/status/r2` (admin-only) uploads and deletes a test object to verify configuration.
 - `POST /api/admin/maintenance/cleanup-images` (admin-only) deletes bucket objects not referenced by any product, category, collection, blog cover, customer avatar, or order snapshot.
-- For browser uploads, generate presigned URLs server-side; validate file type/size/ownership server-side; never let clients choose arbitrary object keys.
+- Admin catalog images upload directly to R2: `POST /api/admin/media/presign` (admin-only) validates declared type/size (max 10MB, max 12 images) and returns short-lived presigned PUT URLs with server-generated `catalog/<uuid>.<ext>` keys; `POST /api/admin/media/confirm` (admin-only) checks the stored object's size and content type with `HeadObject` before returning its public URL. `POST /api/admin/media` remains a server-proxied fallback for small uploads. Clients never choose arbitrary object keys.
+- The R2 bucket must allow CORS `PUT` from the site origin (and local dev origin) with the `Content-Type` header for direct uploads.
 - Separate public product media from private customer/admin files; the public media base URL (`R2_PUBLIC_URL`) is configurable per environment.
 
 ## WhatsApp (Meta Cloud API)
