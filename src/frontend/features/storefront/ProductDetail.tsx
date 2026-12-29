@@ -9,12 +9,14 @@ import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
+import { findImageAssetByUrl, type ImageAsset } from '@/common/media';
 import { INCLUSIVE_PRICE_NOTE } from '@/common/pricing';
 import { isProductPurchasable, type ProductStatus } from '@/common/product-status';
 import { useAppDispatch } from '@/frontend/store/hooks';
 import { addItem } from '@/frontend/store/actions/cart.actions';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import {
   PRODUCT_STATUS_BADGE,
   PRODUCT_STATUS_LABELS,
@@ -23,6 +25,7 @@ import { useWishlistToggle } from '@/frontend/features/wishlist/useWishlistToggl
 import { useAnalytics } from '@/lib/analytics/useAnalytics';
 import ProductCard, { type StorefrontProduct } from './ProductCard';
 import { formatPrice } from './format';
+import { buildProductLightboxSlides } from './product-gallery';
 
 interface FacetItem {
   id: string;
@@ -38,6 +41,7 @@ interface ProductDetailData {
   compareAtPrice: number | null;
   gstRatePercent?: number | null;
   images: string[];
+  imageAssets?: ImageAsset[];
   categories: FacetItem[];
   collections: FacetItem[];
   materialInfo?: string;
@@ -84,17 +88,29 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
   const [activeIndex, setActiveIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [galleryDragOffset, setGalleryDragOffset] = useState(0);
+  const [isDraggingGallery, setIsDraggingGallery] = useState(false);
   const zoomRef = useRef<LightboxZoomRef | null>(null);
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const gallerySwipeRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    horizontal: boolean;
+  } | null>(null);
+  const suppressGalleryOpenRef = useRef(false);
+  const firstImage = product.images[0] ?? '';
+  const firstImageAsset = findImageAssetByUrl(product.imageAssets, firstImage);
   const { wishlisted, toggle, busy } = useWishlistToggle({
     slug: product.slug,
     name: product.name,
     price: product.price,
     compareAtPrice: product.compareAtPrice,
-    image: product.images[0] ?? '',
+    image: firstImage,
+    imageAsset: firstImageAsset,
   });
 
-  const slides = product.images.map((src) => ({ src }));
+  const slides = buildProductLightboxSlides(product.images, product.imageAssets, product.name);
   const savings =
     product.compareAtPrice != null && product.compareAtPrice > product.price
       ? Math.round((1 - product.price / product.compareAtPrice) * 100)
@@ -164,7 +180,8 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
         slug: product.slug,
         name: product.name,
         price: product.price,
-        image: product.images[0] ?? '',
+        image: firstImage,
+        imageAsset: firstImageAsset,
         gstRatePercent: product.gstRatePercent ?? null,
         quantity,
       }),
@@ -181,6 +198,10 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
   };
 
   const handleGalleryOpen = () => {
+    if (suppressGalleryOpenRef.current) {
+      suppressGalleryOpenRef.current = false;
+      return;
+    }
     setLightboxOpen(true);
     trackProductGalleryInteraction({
       item_id: product.slug,
@@ -191,8 +212,8 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
     });
   };
 
-  const handleThumbnailSelect = (index: number) => {
-    if (index === activeIndex) return;
+  const handleImageSelect = (index: number) => {
+    if (index === activeIndex || index < 0 || index >= product.images.length) return;
     setActiveIndex(index);
     trackProductGalleryInteraction({
       item_id: product.slug,
@@ -201,6 +222,78 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
       image_index: index,
       image_count: product.images.length,
     });
+  };
+
+  const handlePreviousImage = () => {
+    if (product.images.length < 2) return;
+    handleImageSelect((activeIndex - 1 + product.images.length) % product.images.length);
+  };
+
+  const handleNextImage = () => {
+    if (product.images.length < 2) return;
+    handleImageSelect((activeIndex + 1) % product.images.length);
+  };
+
+  const handleGalleryPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.isPrimary === false) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    gallerySwipeRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      horizontal: false,
+    };
+  };
+
+  const handleGalleryPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = gallerySwipeRef.current;
+    if (!start || start.pointerId !== event.pointerId || product.images.length < 2) return;
+
+    const deltaX = event.clientX - start.startX;
+    const deltaY = event.clientY - start.startY;
+    if (!start.horizontal) {
+      if (Math.abs(deltaX) < 8 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+      start.horizontal = true;
+      setIsDraggingGallery(true);
+    }
+
+    let offset = deltaX;
+    if (
+      (activeIndex === 0 && offset > 0) ||
+      (activeIndex === product.images.length - 1 && offset < 0)
+    ) {
+      offset *= 0.25;
+    }
+    setGalleryDragOffset(offset);
+  };
+
+  const handleGalleryPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = gallerySwipeRef.current;
+    gallerySwipeRef.current = null;
+    setIsDraggingGallery(false);
+    setGalleryDragOffset(0);
+    if (!start || start.pointerId !== event.pointerId || product.images.length < 2) return;
+
+    const deltaX = event.clientX - start.startX;
+    const deltaY = event.clientY - start.startY;
+    if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    suppressGalleryOpenRef.current = true;
+    window.setTimeout(() => {
+      suppressGalleryOpenRef.current = false;
+    }, 0);
+
+    if (deltaX < 0) {
+      handleNextImage();
+    } else {
+      handlePreviousImage();
+    }
+  };
+
+  const handleGalleryPointerCancel = () => {
+    gallerySwipeRef.current = null;
+    setIsDraggingGallery(false);
+    setGalleryDragOffset(0);
   };
 
   return (
@@ -216,22 +309,105 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
         {/* Gallery */}
         <div>
-          <button
-            type="button"
-            onClick={handleGalleryOpen}
-            className="block w-full aspect-square rounded-xl overflow-hidden bg-base-200 border border-base-300 cursor-zoom-in"
-            aria-label="Open image viewer"
+          <div
+            className="relative aspect-square rounded-xl overflow-hidden bg-base-200 border border-base-300 touch-pan-y"
+            onPointerDown={handleGalleryPointerDown}
+            onPointerMove={handleGalleryPointerMove}
+            onPointerUp={handleGalleryPointerUp}
+            onPointerCancel={handleGalleryPointerCancel}
           >
-            {product.images[activeIndex] ? (
-              <img
-                src={product.images[activeIndex]}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-base-content/30">No image</div>
+            <div className="h-full w-full overflow-hidden">
+              {product.images.length > 0 ? (
+                <div
+                  className={`flex h-full w-full ${
+                    isDraggingGallery ? '' : 'transition-transform duration-300 ease-out'
+                  }`}
+                  style={{
+                    transform: `translateX(calc(${-activeIndex * 100}% + ${galleryDragOffset}px))`,
+                  }}
+                >
+                  {product.images.map((image, index) => (
+                    <div key={image} className="h-full w-full shrink-0 basis-full">
+                      <ResponsiveImage
+                        image={findImageAssetByUrl(product.imageAssets, image) ?? image}
+                        alt={index === activeIndex ? product.name : ''}
+                        aria-hidden={index === activeIndex ? undefined : true}
+                        sizes="(min-width: 768px) 50vw, 100vw"
+                        priority={index === 0}
+                        loading={Math.abs(index - activeIndex) <= 1 ? 'eager' : 'lazy'}
+                        draggable={false}
+                        className="w-full h-full object-cover select-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-base-content/30">No image</div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleGalleryOpen}
+              className="absolute inset-0 cursor-zoom-in"
+              aria-label="Open image viewer"
+            />
+
+            {product.images.length > 1 && (
+              <>
+                <Button
+                  type="button"
+                  onClick={handlePreviousImage}
+                  variant="outline"
+                  size="sm"
+                  shape="circle"
+                  className="absolute left-3 top-1/2 z-10 -translate-y-1/2 bg-base-100/85"
+                  aria-label="Previous image"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M15 19l-7-7 7-7"
+                    />
+                  </svg>
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleNextImage}
+                  variant="outline"
+                  size="sm"
+                  shape="circle"
+                  className="absolute right-3 top-1/2 z-10 -translate-y-1/2 bg-base-100/85"
+                  aria-label="Next image"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 5l7 7-7 7"
+                    />
+                  </svg>
+                </Button>
+              </>
             )}
-          </button>
+          </div>
 
           {product.images.length > 1 && (
             <div className="flex gap-2 mt-3 overflow-x-auto">
@@ -239,12 +415,17 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
                 <button
                   key={image}
                   type="button"
-                  onClick={() => handleThumbnailSelect(index)}
+                  onClick={() => handleImageSelect(index)}
                   className={`w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 ${
                     index === activeIndex ? 'border-primary' : 'border-base-300'
                   }`}
                 >
-                  <img src={image} alt="" className="w-full h-full object-cover" />
+                  <ResponsiveImage
+                    image={findImageAssetByUrl(product.imageAssets, image) ?? image}
+                    alt=""
+                    sizes="80px"
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>
@@ -521,7 +702,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
         index={activeIndex}
         slides={slides}
         plugins={[Zoom, Thumbnails, Fullscreen]}
-        zoom={{ ref: zoomRef, maxZoomPixelRatio: 2, doubleClickDelay: 0, doubleTapDelay: 0 }}
+        zoom={{ ref: zoomRef, maxZoomPixelRatio: 1, doubleClickDelay: 0, doubleTapDelay: 0 }}
         carousel={{ imageProps: { onPointerDown: handleImagePointerDown } }}
       />
     </div>

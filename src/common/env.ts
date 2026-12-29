@@ -6,6 +6,7 @@
  * with a clear message exactly at the point where the value is needed.
  */
 
+import { DEFAULT_IMAGE_WEBP_QUALITY } from './media';
 import { isValidGstin } from './pricing';
 import { SITE_DOMAIN } from './site';
 
@@ -88,6 +89,17 @@ export function getR2BucketName(): string {
 /** Public base URL that serves objects from the R2 bucket. */
 export function getR2PublicUrl(): string {
   return readRequired('R2_PUBLIC_URL');
+}
+
+/** WebP quality used for generated image variants (1-100). Defaults to 85. */
+export function getImageWebpQuality(): number {
+  const raw = process.env.IMAGE_WEBP_QUALITY?.trim();
+  if (!raw) return DEFAULT_IMAGE_WEBP_QUALITY;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1 || value > 100) {
+    throw new Error('Invalid IMAGE_WEBP_QUALITY: expected an integer between 1 and 100');
+  }
+  return value;
 }
 
 /** Secret used to sign customer session cookies. */

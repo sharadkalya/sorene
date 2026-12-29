@@ -1,3 +1,5 @@
+import type { ImageAsset } from '@/common/media';
+
 /** Product summary used by guest wishlist state and wishlist UI. */
 export interface WishlistProductSummary {
   slug: string;
@@ -5,4 +7,5 @@ export interface WishlistProductSummary {
   price: number;
   compareAtPrice: number | null;
   image: string;
+  imageAsset?: ImageAsset | null;
 }

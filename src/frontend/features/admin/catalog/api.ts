@@ -6,6 +6,7 @@ import type {
   ProductStatus,
 } from '@/backend/features/catalog/catalog.types';
 import type { GstMaterialKey } from '@/common/gst/gst-material-mappings';
+import type { ImageAsset } from '@/common/media';
 
 interface ApiEnvelope {
   success?: boolean;
@@ -118,7 +119,7 @@ export interface PresignedCatalogUpload {
   uploadUrl: string;
 }
 
-export interface ConfirmedCatalogImage {
+export interface ConfirmedCatalogImage extends ImageAsset {
   key: string;
   url: string;
   size: number;
@@ -128,6 +129,24 @@ export interface UploadedCatalogImage {
   name: string;
   url: string;
   size: number;
+  asset: ImageAsset;
+}
+
+function toImageAsset(item: ConfirmedCatalogImage): ImageAsset {
+  return {
+    id: item.id,
+    originalKey: item.originalKey,
+    originalUrl: item.originalUrl,
+    originalWidth: item.originalWidth,
+    originalHeight: item.originalHeight,
+    originalFormat: item.originalFormat,
+    originalSize: item.originalSize,
+    variants: item.variants,
+    status: item.status,
+    error: item.error,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
 }
 
 async function postMediaJson<T>(url: string, body: unknown, fallbackMessage: string): Promise<T[]> {
@@ -198,5 +217,28 @@ export async function uploadCatalogImages(files: File[]): Promise<UploadedCatalo
     name: nameByKey.get(item.key) ?? '',
     url: item.url,
     size: item.size,
+    asset: toImageAsset(item),
   }));
+}
+
+/** Fetch the current processing status and variants for one uploaded image. */
+export async function getCatalogImageAsset(id: string): Promise<ImageAsset> {
+  const response = await fetch(`/api/admin/media/${encodeURIComponent(id)}`);
+  const data = await readJson<{ image?: ImageAsset }>(response);
+  if (!response.ok || data.success === false || !data.image?.id) {
+    throw new Error(data.error?.message || 'Could not load image status.');
+  }
+  return data.image;
+}
+
+/** Retry processing for a failed or stale image asset. */
+export async function retryCatalogImageAsset(id: string): Promise<ImageAsset> {
+  const response = await fetch(`/api/admin/media/${encodeURIComponent(id)}/retry`, {
+    method: 'POST',
+  });
+  const data = await readJson<{ image?: ImageAsset }>(response);
+  if (!response.ok || data.success === false || !data.image?.id) {
+    throw new Error(data.error?.message || 'Could not retry image processing.');
+  }
+  return data.image;
 }

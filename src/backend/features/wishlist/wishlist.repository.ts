@@ -1,6 +1,7 @@
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import CustomerModel from '@/backend/integrations/database/models/Customer';
 import ProductModel, { type IProduct } from '@/backend/integrations/database/models/Product';
+import { listMediaAssetsByUrls } from '@/backend/features/media/media.repository';
 import {
   LEGACY_PRODUCT_STATUSES,
   VISIBLE_PRODUCT_STATUSES,
@@ -91,7 +92,16 @@ export async function hydrateWishlistProducts(slugs: string[]): Promise<Wishlist
     bySlug.set(product.slug, product);
   }
 
-  return slugs
+  const ordered = slugs
     .map((slug) => bySlug.get(slug))
     .filter((product): product is WishlistProduct => product !== undefined);
+
+  const urls = [...new Set(ordered.map((product) => product.image).filter(Boolean))];
+  if (urls.length === 0) return ordered;
+  const assets = await listMediaAssetsByUrls(urls);
+  const byUrl = new Map(assets.map((asset) => [asset.originalUrl, asset]));
+  return ordered.map((product) => ({
+    ...product,
+    imageAsset: byUrl.get(product.image) ?? null,
+  }));
 }

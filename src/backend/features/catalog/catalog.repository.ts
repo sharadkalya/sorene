@@ -10,7 +10,9 @@ import {
 import CategoryModel, { type ICategory } from '@/backend/integrations/database/models/Category';
 import CollectionModel, { type ICollection } from '@/backend/integrations/database/models/Collection';
 import ProductModel, { type IProduct } from '@/backend/integrations/database/models/Product';
+import { listMediaAssetsByUrls } from '@/backend/features/media/media.repository';
 import { isGstMaterialKey, type GstMaterialKey } from '@/common/gst/gst-material-mappings';
+import type { ImageAsset } from '@/common/media';
 import type {
   ActiveProductRecord,
   AdminProductRecord,
@@ -173,6 +175,38 @@ function toAdminProductRecord(doc: PopulatedProduct): AdminProductRecord {
   };
 }
 
+async function attachProductImageAssets<T extends { images: string[] }>(
+  products: T[],
+): Promise<(T & { imageAssets: ImageAsset[] })[]> {
+  const urls = [...new Set(products.flatMap((product) => product.images))];
+  if (urls.length === 0) {
+    return products.map((product) => ({ ...product, imageAssets: [] }));
+  }
+  const assets = await listMediaAssetsByUrls(urls);
+  const byUrl = new Map(assets.map((asset) => [asset.originalUrl, asset]));
+  return products.map((product) => ({
+    ...product,
+    imageAssets: product.images
+      .map((url) => byUrl.get(url))
+      .filter((asset): asset is ImageAsset => asset !== undefined),
+  }));
+}
+
+async function attachTaxonomyImageAssets<T extends { imageUrl: string }>(
+  records: T[],
+): Promise<(T & { imageAsset: ImageAsset | null })[]> {
+  const urls = [...new Set(records.map((record) => record.imageUrl).filter(Boolean))];
+  if (urls.length === 0) {
+    return records.map((record) => ({ ...record, imageAsset: null }));
+  }
+  const assets = await listMediaAssetsByUrls(urls);
+  const byUrl = new Map(assets.map((asset) => [asset.originalUrl, asset]));
+  return records.map((record) => ({
+    ...record,
+    imageAsset: record.imageUrl ? byUrl.get(record.imageUrl) ?? null : null,
+  }));
+}
+
 function sortObject(sort?: StorefrontSort): Record<string, 1 | -1> | undefined {
   switch (sort) {
     case 'price-asc':
@@ -197,20 +231,21 @@ export async function listCategories(options: { includeInactive?: boolean } = {}
   await getMongoConnection();
   const filter = options.includeInactive ? {} : { isActive: true };
   const docs = await CategoryModel.find(filter).sort({ name: 1 }).exec();
-  return docs.map((doc) => toCategoryRecord(doc as unknown as DocWithId<ICategory>));
+  return attachTaxonomyImageAssets(docs.map((doc) => toCategoryRecord(doc as unknown as DocWithId<ICategory>)));
 }
 
 export async function getCategoryById(id: string): Promise<CategoryRecord | null> {
   await getMongoConnection();
   const doc = await CategoryModel.findById(id).exec();
-  return doc ? toCategoryRecord(doc as unknown as DocWithId<ICategory>) : null;
+  if (!doc) return null;
+  return (await attachTaxonomyImageAssets([toCategoryRecord(doc as unknown as DocWithId<ICategory>)]))[0];
 }
 
 export async function findCategoriesBySlugs(slugs: string[]): Promise<CategoryRecord[]> {
   if (slugs.length === 0) return [];
   await getMongoConnection();
   const docs = await CategoryModel.find({ slug: { $in: slugs } }).exec();
-  return docs.map((doc) => toCategoryRecord(doc as unknown as DocWithId<ICategory>));
+  return attachTaxonomyImageAssets(docs.map((doc) => toCategoryRecord(doc as unknown as DocWithId<ICategory>)));
 }
 
 export async function categorySlugExists(slug: string, excludeId?: string): Promise<boolean> {
@@ -224,13 +259,16 @@ export async function categorySlugExists(slug: string, excludeId?: string): Prom
 export async function createCategory(data: CategoryData): Promise<CategoryRecord> {
   await getMongoConnection();
   const doc = await CategoryModel.create(data);
-  return toCategoryRecord(doc as unknown as DocWithId<ICategory>);
+  const record = toCategoryRecord(doc as unknown as DocWithId<ICategory>);
+  return (await attachTaxonomyImageAssets([record]))[0];
 }
 
 export async function updateCategory(id: string, data: Partial<CategoryData>): Promise<CategoryRecord | null> {
   await getMongoConnection();
   const doc = await CategoryModel.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }).exec();
-  return doc ? toCategoryRecord(doc as unknown as DocWithId<ICategory>) : null;
+  if (!doc) return null;
+  const record = toCategoryRecord(doc as unknown as DocWithId<ICategory>);
+  return (await attachTaxonomyImageAssets([record]))[0];
 }
 
 export async function deleteCategory(id: string): Promise<boolean> {
@@ -245,20 +283,21 @@ export async function listCollections(options: { includeInactive?: boolean } = {
   await getMongoConnection();
   const filter = options.includeInactive ? {} : { isActive: true };
   const docs = await CollectionModel.find(filter).sort({ name: 1 }).exec();
-  return docs.map((doc) => toCollectionRecord(doc as unknown as DocWithId<ICollection>));
+  return attachTaxonomyImageAssets(docs.map((doc) => toCollectionRecord(doc as unknown as DocWithId<ICollection>)));
 }
 
 export async function getCollectionById(id: string): Promise<CollectionRecord | null> {
   await getMongoConnection();
   const doc = await CollectionModel.findById(id).exec();
-  return doc ? toCollectionRecord(doc as unknown as DocWithId<ICollection>) : null;
+  if (!doc) return null;
+  return (await attachTaxonomyImageAssets([toCollectionRecord(doc as unknown as DocWithId<ICollection>)]))[0];
 }
 
 export async function findCollectionsBySlugs(slugs: string[]): Promise<CollectionRecord[]> {
   if (slugs.length === 0) return [];
   await getMongoConnection();
   const docs = await CollectionModel.find({ slug: { $in: slugs } }).exec();
-  return docs.map((doc) => toCollectionRecord(doc as unknown as DocWithId<ICollection>));
+  return attachTaxonomyImageAssets(docs.map((doc) => toCollectionRecord(doc as unknown as DocWithId<ICollection>)));
 }
 
 export async function collectionSlugExists(slug: string, excludeId?: string): Promise<boolean> {
@@ -272,13 +311,16 @@ export async function collectionSlugExists(slug: string, excludeId?: string): Pr
 export async function createCollection(data: CategoryData): Promise<CollectionRecord> {
   await getMongoConnection();
   const doc = await CollectionModel.create(data);
-  return toCollectionRecord(doc as unknown as DocWithId<ICollection>);
+  const record = toCollectionRecord(doc as unknown as DocWithId<ICollection>);
+  return (await attachTaxonomyImageAssets([record]))[0];
 }
 
 export async function updateCollection(id: string, data: Partial<CategoryData>): Promise<CollectionRecord | null> {
   await getMongoConnection();
   const doc = await CollectionModel.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }).exec();
-  return doc ? toCollectionRecord(doc as unknown as DocWithId<ICollection>) : null;
+  if (!doc) return null;
+  const record = toCollectionRecord(doc as unknown as DocWithId<ICollection>);
+  return (await attachTaxonomyImageAssets([record]))[0];
 }
 
 export async function deleteCollection(id: string): Promise<boolean> {
@@ -318,27 +360,41 @@ export async function listProducts(query: ProductQuery = {}): Promise<ProductRec
   if (query.limit !== undefined) findQuery = findQuery.limit(query.limit);
 
   const docs = await findQuery.exec();
-  return docs.map((doc) => toProductRecord(doc as unknown as PopulatedProduct));
+  return attachProductImageAssets(
+    docs.map((doc) => toProductRecord(doc as unknown as PopulatedProduct)),
+  );
 }
 
 export async function getProductById(id: string): Promise<ProductRecord | null> {
   if (!mongoose.isValidObjectId(id)) return null;
   await getMongoConnection();
   const doc = await ProductModel.findById(id).populate('categories collections').exec();
-  return doc ? toProductRecord(doc as unknown as PopulatedProduct) : null;
+  if (!doc) return null;
+  const [product] = await attachProductImageAssets([
+    toProductRecord(doc as unknown as PopulatedProduct),
+  ]);
+  return product;
 }
 
 export async function getAdminProductById(id: string): Promise<AdminProductRecord | null> {
   if (!mongoose.isValidObjectId(id)) return null;
   await getMongoConnection();
   const doc = await ProductModel.findById(id).populate('categories collections').exec();
-  return doc ? toAdminProductRecord(doc as unknown as PopulatedProduct) : null;
+  if (!doc) return null;
+  const [product] = await attachProductImageAssets([
+    toAdminProductRecord(doc as unknown as PopulatedProduct),
+  ]);
+  return product;
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductRecord | null> {
   await getMongoConnection();
   const doc = await ProductModel.findOne({ slug }).populate('categories collections').exec();
-  return doc ? toProductRecord(doc as unknown as PopulatedProduct) : null;
+  if (!doc) return null;
+  const [product] = await attachProductImageAssets([
+    toProductRecord(doc as unknown as PopulatedProduct),
+  ]);
+  return product;
 }
 
 export async function productSlugExists(slug: string, excludeId?: string): Promise<boolean> {
@@ -379,7 +435,9 @@ export async function listVisibleProductsByIds(ids: string[]): Promise<ProductRe
   })
     .populate('categories collections')
     .exec();
-  return docs.map((doc) => toProductRecord(doc as unknown as PopulatedProduct));
+  return attachProductImageAssets(
+    docs.map((doc) => toProductRecord(doc as unknown as PopulatedProduct)),
+  );
 }
 
 export async function createProduct(data: ProductData): Promise<AdminProductRecord> {
@@ -389,7 +447,10 @@ export async function createProduct(data: ProductData): Promise<AdminProductReco
   if (!doc) {
     throw new Error('Failed to load newly created product.');
   }
-  return toAdminProductRecord(doc as unknown as PopulatedProduct);
+  const [product] = await attachProductImageAssets([
+    toAdminProductRecord(doc as unknown as PopulatedProduct),
+  ]);
+  return product;
 }
 
 export async function updateProduct(id: string, data: Partial<ProductData>): Promise<AdminProductRecord | null> {
@@ -397,7 +458,11 @@ export async function updateProduct(id: string, data: Partial<ProductData>): Pro
   const doc = await ProductModel.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true })
     .populate('categories collections')
     .exec();
-  return doc ? toAdminProductRecord(doc as unknown as PopulatedProduct) : null;
+  if (!doc) return null;
+  const [product] = await attachProductImageAssets([
+    toAdminProductRecord(doc as unknown as PopulatedProduct),
+  ]);
+  return product;
 }
 
 /** Admin listing including the internal stock count; sorted like the storefront default. */
@@ -407,7 +472,9 @@ export async function listAdminProducts(): Promise<AdminProductRecord[]> {
     .populate('categories collections')
     .sort({ featured: -1, createdAt: -1 })
     .exec();
-  return docs.map((doc) => toAdminProductRecord(doc as unknown as PopulatedProduct));
+  return attachProductImageAssets(
+    docs.map((doc) => toAdminProductRecord(doc as unknown as PopulatedProduct)),
+  );
 }
 
 /** Lean purchasable products by slug, used by order placement to price/stock-check lines. */

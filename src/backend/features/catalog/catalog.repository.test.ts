@@ -16,16 +16,23 @@ vi.mock('@/backend/integrations/database/models/Product', () => ({
   default: { findById: vi.fn(), find: vi.fn() },
 }));
 
+vi.mock('@/backend/features/media/media.repository', () => ({
+  listMediaAssetsByUrls: vi.fn(),
+}));
+
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import ProductModel from '@/backend/integrations/database/models/Product';
+import { listMediaAssetsByUrls } from '@/backend/features/media/media.repository';
 import { getAdminProductById, getProductById, listProducts } from './catalog.repository';
 
 const getMongoConnectionMock = vi.mocked(getMongoConnection);
 const findByIdMock = vi.mocked(ProductModel.findById);
 const findMock = vi.mocked(ProductModel.find);
+const listMediaAssetsByUrlsMock = vi.mocked(listMediaAssetsByUrls);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  listMediaAssetsByUrlsMock.mockResolvedValue([]);
 });
 
 describe('catalog.repository products', () => {
@@ -180,6 +187,60 @@ describe('catalog.repository products', () => {
     const product = await getAdminProductById(id);
 
     expect(product?.status).toBe('published');
+  });
+
+  it('attaches processed image assets to product images', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    const imageUrl = 'https://cdn.example.com/catalog/1.jpg';
+    listMediaAssetsByUrlsMock.mockResolvedValue([
+      {
+        id: 'img1',
+        originalKey: 'catalog/1.jpg',
+        originalUrl: imageUrl,
+        originalWidth: 1200,
+        originalHeight: 800,
+        originalFormat: 'jpeg',
+        originalSize: 2048,
+        variants: [
+          {
+            key: 'catalog/1-320.webp',
+            url: 'https://cdn.example.com/catalog/1-320.webp',
+            width: 320,
+            height: 213,
+            format: 'webp',
+            size: 400,
+          },
+        ],
+        status: 'ready',
+        error: null,
+      },
+    ]);
+    findByIdMock.mockReturnValue({
+      populate: () => ({
+        exec: vi.fn().mockResolvedValue({
+          _id: { toString: () => id },
+          name: 'The Arch Bag',
+          slug: 'the-arch-bag',
+          description: '',
+          price: 100,
+          compareAtPrice: null,
+          images: [imageUrl, 'https://cdn.example.com/catalog/legacy.jpg'],
+          categories: [],
+          collections: [],
+          status: 'published',
+          featured: false,
+        }),
+      }),
+    } as never);
+
+    const product = await getProductById(id);
+
+    expect(listMediaAssetsByUrlsMock).toHaveBeenCalledWith([
+      imageUrl,
+      'https://cdn.example.com/catalog/legacy.jpg',
+    ]);
+    expect(product?.imageAssets).toHaveLength(1);
+    expect(product?.imageAssets?.[0].originalUrl).toBe(imageUrl);
   });
 
   it('reads legacy products without a primary material as null', async () => {

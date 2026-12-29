@@ -171,6 +171,34 @@ suggestions, not a definitive legal classification; admins may override HSN and 
 Products store the actual `primaryMaterial`, `hsnCode` and `gstRatePercent`, so later mapping
 changes do not alter existing products or invoices.
 
+## MediaImage
+
+File: `src/backend/integrations/database/models/MediaImage.ts`
+Collection: `mediaimages`
+Repository: `src/backend/features/media/media.repository.ts`
+
+Tracks one uploaded original image and its generated responsive WebP variants. Product, category and collection records keep storing original R2 URLs; catalog and wishlist reads hydrate these assets by `originalUrl` and legacy URLs without a record simply fall back to the original image.
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `originalKey` | `String` | required, trimmed, unique; R2 key of the retained original |
+| `originalUrl` | `String` | required, trimmed; public URL of the original |
+| `originalWidth` / `originalHeight` | `Number` | nullable until processing succeeds; oriented pixel dimensions |
+| `originalFormat` | `String` | nullable until processing succeeds; detected format such as `jpeg` |
+| `originalSize` | `Number` | default `0`, ≥0; original file size in bytes |
+| `originalContentType` | `String` | default `''`; stored R2 content type used for validation |
+| `variants` | `[ImageVariant]` | default `[]`; each has `key`, `url`, `width`, `height`, `format` and `size` |
+| `status` | `String` | enum `uploaded` / `processing` / `ready` / `failed`, default `uploaded` |
+| `error` | `String` | optional, default `null`; safe failure message shown to admins |
+| `attempts` | `Number` | default `0`, min `0`; incremented atomically when processing is claimed |
+| `processingStartedAt` | `Date` | optional, default `null`; lease start for stale processing recovery |
+| `processedAt` | `Date` | optional, default `null`; completion time for ready or failed runs |
+| `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
+
+Indexes: `{ originalKey: 1 }` (unique), `{ originalUrl: 1 }`, `{ status: 1, processingStartedAt: 1 }`.
+
+Processing is idempotent: upload confirmation upserts by `originalKey`, a conditional update claims `uploaded`/`failed` records (or stale `processing` leases) and increments `attempts`, and variant object keys are deterministic (`<original-base>-<width>.webp`) so retries overwrite instead of creating duplicate assets. Variant metadata is written to the record only after every variant upload succeeds. Failures mark the record `failed` with a safe error, partial variant uploads are cleaned up, and processing leases older than five minutes are treated as failed/timed out when read or retried so records do not remain stuck in `processing`.
+
 ## Customer
 
 File: `src/backend/integrations/database/models/Customer.ts`

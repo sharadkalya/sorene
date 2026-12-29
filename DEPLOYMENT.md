@@ -21,6 +21,7 @@ This application requires the following environment variables to be set:
 - `GST_REGISTERED_STATE` - Seller GST registered state name: `Maharashtra`. Used to decide CGST + SGST vs IGST.
 - `GST_REGISTERED_STATE_CODE` - Two-digit GST state code: `27`.
 - `GST_REGISTERED_ADDRESS` - Seller registered address: `Floor 1203, 57 Midtown, Shankar Kalate Nagar Road, Wakad, Pimpri Chinchwad, Pune, Maharashtra, 411057, India`.
+- `IMAGE_WEBP_QUALITY` - WebP quality (1-100) for generated image variants. Defaults to `85`.
 
 ### Local Development
 
@@ -62,7 +63,7 @@ Admin catalog images upload directly from the browser to R2 using short-lived pr
 ]
 ```
 
-Images are compressed in the browser before upload, and the server re-checks the stored object's type and size (max 10MB) after upload.
+Images are compressed in the browser before upload, and the server re-checks the stored object's type and size (max 10MB) after upload. After upload confirmation, the server generates WebP variants asynchronously with Sharp and stores their metadata in MongoDB; the original stays in R2 as the fallback. R2 credentials need read access to originals as well as write access for variants.
 
 ### Important Notes
 

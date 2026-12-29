@@ -12,9 +12,14 @@ vi.mock('@/backend/integrations/database/models/Product', () => ({
   default: { find: vi.fn(), countDocuments: vi.fn() },
 }));
 
+vi.mock('@/backend/features/media/media.repository', () => ({
+  listMediaAssetsByUrls: vi.fn(),
+}));
+
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import CustomerModel from '@/backend/integrations/database/models/Customer';
 import ProductModel from '@/backend/integrations/database/models/Product';
+import { listMediaAssetsByUrls } from '@/backend/features/media/media.repository';
 import {
   addWishlistSlug,
   findActiveProductBySlug,
@@ -28,9 +33,11 @@ const findByIdMock = vi.mocked(CustomerModel.findById);
 const findByIdAndUpdateMock = vi.mocked(CustomerModel.findByIdAndUpdate);
 const findMock = vi.mocked(ProductModel.find);
 const countDocumentsMock = vi.mocked(ProductModel.countDocuments);
+const listMediaAssetsByUrlsMock = vi.mocked(listMediaAssetsByUrls);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  listMediaAssetsByUrlsMock.mockResolvedValue([]);
 });
 
 function productDoc(slug: string) {
@@ -122,6 +129,42 @@ describe('hydrateWishlistProducts', () => {
     expect(result.map((p) => p.slug)).toEqual(['a', 'c']);
     expect(result[0].compareAtPrice).toBe(150);
     expect(result[0].image).toBe('https://cdn.example.com/img.jpg');
+    expect(result[0].imageAsset).toBeNull();
+  });
+
+  it('attaches responsive image assets for wishlist thumbnails', async () => {
+    const imageUrl = 'https://cdn.example.com/img.jpg';
+    listMediaAssetsByUrlsMock.mockResolvedValue([
+      {
+        id: 'img1',
+        originalKey: 'catalog/img.jpg',
+        originalUrl: imageUrl,
+        originalWidth: 1200,
+        originalHeight: 800,
+        originalFormat: 'jpeg',
+        originalSize: 2048,
+        variants: [
+          {
+            key: 'catalog/img-320.webp',
+            url: 'https://cdn.example.com/catalog/img-320.webp',
+            width: 320,
+            height: 213,
+            format: 'webp',
+            size: 400,
+          },
+        ],
+        status: 'ready',
+        error: null,
+      },
+    ]);
+    findMock.mockReturnValue({
+      exec: vi.fn().mockResolvedValue([productDoc('a')]),
+    } as never);
+
+    const result = await hydrateWishlistProducts(['a']);
+
+    expect(listMediaAssetsByUrlsMock).toHaveBeenCalledWith([imageUrl]);
+    expect(result[0].imageAsset?.variants[0].width).toBe(320);
   });
 
   it('returns an empty list without querying for empty slugs', async () => {

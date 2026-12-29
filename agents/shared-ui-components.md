@@ -65,6 +65,7 @@ Standards for shared UI in `src/frontend/components/`. The goal is consistent UI
 | `Radio` | Labeled block-level radio option row (`flex`, wrapping) with typed `color` / `size`; `wrapperClassName` / `labelClassName` for custom option layouts. |
 | `Switch` | Labeled on/off toggle with optional description and disabled state. Prefer over a bare `toggle` input. |
 | `FileInput` | Hidden file input triggered by a `Button` or styled `label`; supports ref and standard file input props. |
+| `ResponsiveImage` | Responsive `<img>` using stored WebP variant `srcSet`/`sizes` with a fallback to the original for legacy, processing or failed images; supports lazy loading, priority, dimensions and aspect ratio. |
 
 ### Shared infrastructure
 

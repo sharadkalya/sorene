@@ -28,11 +28,16 @@ vi.mock('@/backend/integrations/database/models/Product', () => ({
   default: { find: vi.fn() },
 }));
 
+vi.mock('@/backend/integrations/database/models/MediaImage', () => ({
+  default: { find: vi.fn() },
+}));
+
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import BlogPostModel from '@/backend/integrations/database/models/BlogPost';
 import CategoryModel from '@/backend/integrations/database/models/Category';
 import CollectionModel from '@/backend/integrations/database/models/Collection';
 import CustomerModel from '@/backend/integrations/database/models/Customer';
+import MediaImageModel from '@/backend/integrations/database/models/MediaImage';
 import OrderModel from '@/backend/integrations/database/models/Order';
 import ProductModel from '@/backend/integrations/database/models/Product';
 import { listReferencedImageUrls } from './maintenance.repository';
@@ -53,6 +58,7 @@ beforeEach(() => {
   vi.mocked(BlogPostModel.find).mockReturnValue(mockQuery([]));
   vi.mocked(CustomerModel.find).mockReturnValue(mockQuery([]));
   vi.mocked(OrderModel.find).mockReturnValue(mockQuery([]));
+  vi.mocked(MediaImageModel.find).mockReturnValue(mockQuery([]));
 });
 
 describe('listReferencedImageUrls', () => {
@@ -97,5 +103,29 @@ describe('listReferencedImageUrls', () => {
       ]),
     );
     expect(urls).toHaveLength(7);
+  });
+
+  it('keeps original media urls and generated variants referenced', async () => {
+    vi.mocked(MediaImageModel.find).mockReturnValue(
+      mockQuery([
+        {
+          originalUrl: 'https://cdn.example.com/catalog/original.jpg',
+          variants: [
+            { url: 'https://cdn.example.com/catalog/original-320.webp' },
+            { url: 'https://cdn.example.com/catalog/original-640.webp' },
+          ],
+        },
+      ]),
+    );
+
+    const urls = await listReferencedImageUrls();
+
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        'https://cdn.example.com/catalog/original.jpg',
+        'https://cdn.example.com/catalog/original-320.webp',
+        'https://cdn.example.com/catalog/original-640.webp',
+      ]),
+    );
   });
 });

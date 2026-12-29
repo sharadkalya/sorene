@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   DeleteObjectsCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
@@ -35,6 +36,8 @@ export interface UploadedImage {
 export const MAX_IMAGE_BYTES = MAX_IMAGE_UPLOAD_BYTES;
 
 export const PRESIGNED_UPLOAD_EXPIRES_SECONDS = 300;
+
+const STORAGE_OPERATION_TIMEOUT_MS = 30_000;
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -125,6 +128,48 @@ export async function createPresignedImageUpload(opts: {
   );
 
   return { key, url: buildPublicUrl(key), uploadUrl };
+}
+
+/** Store an object at an explicit, deterministic key (used for image variants). */
+export async function putStoredObject(opts: {
+  key: string;
+  buffer: Buffer;
+  contentType: string;
+}): Promise<UploadedImage> {
+  const client = getR2Client();
+  await client.send(
+    new PutObjectCommand({
+      Bucket: getR2BucketName(),
+      Key: opts.key,
+      Body: opts.buffer,
+      ContentType: opts.contentType,
+    }),
+    { abortSignal: AbortSignal.timeout(STORAGE_OPERATION_TIMEOUT_MS) },
+  );
+  return { key: opts.key, url: buildPublicUrl(opts.key) };
+}
+
+export interface StoredObjectContent {
+  buffer: Buffer;
+  contentType: string;
+  size: number;
+}
+
+/** Download a stored object's bytes, or null when the key does not exist. */
+export async function getStoredObject(key: string): Promise<StoredObjectContent | null> {
+  try {
+    const response = await getR2Client().send(
+      new GetObjectCommand({ Bucket: getR2BucketName(), Key: key }),
+      { abortSignal: AbortSignal.timeout(STORAGE_OPERATION_TIMEOUT_MS) },
+    );
+    if (!response.Body) return null;
+    const bytes = await response.Body.transformToByteArray();
+    const buffer = Buffer.from(bytes);
+    return { buffer, contentType: response.ContentType ?? '', size: buffer.length };
+  } catch (error) {
+    if (isNotFoundError(error)) return null;
+    throw error;
+  }
 }
 
 export interface StoredObjectInfo {

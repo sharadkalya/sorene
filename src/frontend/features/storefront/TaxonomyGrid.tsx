@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import type { ImageAsset } from '@/common/media';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 
 interface TaxonomyItem {
   id: string;
@@ -8,6 +10,7 @@ interface TaxonomyItem {
   slug: string;
   description: string;
   imageUrl: string;
+  imageAsset?: ImageAsset | null;
 }
 
 interface TaxonomyGridProps {
@@ -43,9 +46,10 @@ export default function TaxonomyGrid({ kind, items, counts }: TaxonomyGridProps)
           >
             <div className="aspect-square bg-base-200 overflow-hidden">
               {item.imageUrl ? (
-                <img
-                  src={item.imageUrl}
+                <ResponsiveImage
+                  image={item.imageAsset ?? item.imageUrl}
                   alt={item.name}
+                  sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               ) : (

@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { findImageAssetByUrl, type ImageAsset } from '@/common/media';
 import { isProductPurchasable, type ProductStatus } from '@/common/product-status';
 import { useAppDispatch } from '@/frontend/store/hooks';
 import { addItem } from '@/frontend/store/actions/cart.actions';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import {
   PRODUCT_STATUS_BADGE,
   PRODUCT_STATUS_LABELS,
@@ -22,6 +24,7 @@ export interface StorefrontProduct {
   compareAtPrice: number | null;
   gstRatePercent?: number | null;
   images: string[];
+  imageAssets?: ImageAsset[];
   hoverImage?: string | null;
   status?: ProductStatus;
   categories?: { id: string; name: string; slug: string }[];
@@ -43,13 +46,16 @@ export default function ProductCard({ product }: ProductCardProps) {
   const dispatch = useAppDispatch();
   const { trackAddToCart } = useAnalytics();
   const image = product.images[0] ?? '';
+  const imageAsset = findImageAssetByUrl(product.imageAssets, image);
   const hoverImage = resolveHoverImage(product.images, product.hoverImage);
+  const hoverImageAsset = findImageAssetByUrl(product.imageAssets, hoverImage);
   const { wishlisted, toggle, busy } = useWishlistToggle({
     slug: product.slug,
     name: product.name,
     price: product.price,
     compareAtPrice: product.compareAtPrice,
     image,
+    imageAsset,
   });
 
   const purchasable = !product.status || isProductPurchasable(product.status);
@@ -64,6 +70,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         name: product.name,
         price: product.price,
         image,
+        imageAsset,
         gstRatePercent: product.gstRatePercent ?? null,
       }),
     );
@@ -84,16 +91,18 @@ export default function ProductCard({ product }: ProductCardProps) {
         <Link href={`/shop/products/${product.slug}`} className="relative block w-full h-full">
           {image ? (
             <>
-              <img
-                src={image}
+              <ResponsiveImage
+                image={imageAsset ?? image}
                 alt={product.name}
+                sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               {hoverImage && (
-                <img
-                  src={hoverImage}
+                <ResponsiveImage
+                  image={hoverImageAsset ?? hoverImage}
                   alt=""
                   aria-hidden="true"
+                  sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
                   className="absolute inset-0 w-full h-full object-cover opacity-0 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
                 />
               )}

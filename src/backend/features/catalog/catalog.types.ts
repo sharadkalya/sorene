@@ -1,4 +1,5 @@
 import type { GstMaterialKey } from '@/common/gst/gst-material-mappings';
+import type { ImageAsset } from '@/common/media';
 import type { ProductStatus } from '@/common/product-status';
 
 /** Shared response contracts for the catalog feature (categories, collections, products). */
@@ -21,6 +22,7 @@ export interface CollectionRecord {
   slug: string;
   description: string;
   imageUrl: string;
+  imageAsset?: ImageAsset | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -49,6 +51,7 @@ export interface ProductRecord {
   price: number;
   compareAtPrice: number | null;
   images: string[];
+  imageAssets?: ImageAsset[];
   hoverImage: string | null;
   categories: CategoryRecord[];
   collections: CollectionRecord[];

@@ -68,6 +68,8 @@ sorene/
     │           ├── logout/route.ts
     │           ├── subscribers/route.ts  # requireAdminApi guard
     │           ├── media/route.ts        # Admin multi-image upload → R2
+    │           ├── media/[id]/route.ts   # Admin image processing status
+    │           ├── media/[id]/retry/route.ts # Admin retry failed image processing
     │           ├── maintenance/cleanup-images/route.ts # Admin orphaned image cleanup
     │           └── catalog/              # Admin catalog CRUD (categories/collections/products)
     ├── backend/                  # Business + data + integrations (server-only)
@@ -80,19 +82,21 @@ sorene/
     │   │   ├── waitlist/         # types, validation, repository, service (landing waitlist)
     │   │   ├── settings/         # validation, repository, service
     │   │   ├── catalog/          # types, validation, repository, service, slug
+    │   │   ├── media/            # upload coordination, image records, async Sharp processing, retries
     │   │   ├── maintenance/      # referenced image lookup + orphaned R2 cleanup
     │   │   ├── payments/         # types, validation, repository, service (payment order + verify)
     │   │   └── whatsapp/         # types, validation, service (test send, webhook)
     │   └── integrations/
     │       ├── database/
     │       │   ├── connection.ts         # Shared Mongoose connection
-    │       │   └── models/               # Subscriber, WaitlistEntry, SiteSettings, Category, Collection, Product
+    │       │   └── models/               # Subscriber, WaitlistEntry, SiteSettings, Category, Collection, Product, MediaImage
     │       ├── email/            # email-client (contact + stay-tuned) + stay-tuned-template
+    │       ├── images/           # Sharp validation, orientation and responsive WebP variant generation
     │       ├── payments/         # provider contract + factory + razorpay client/signature
     │       ├── whatsapp/         # Cloud API client + webhook signature check
     │       └── storage/
     │           ├── r2-client.ts          # S3 client for Cloudflare R2
-    │           └── r2-storage.ts         # Put/Delete/list/batch-delete/upload + health check
+    │           └── r2-storage.ts         # Put/Get/Delete/list/batch-delete/upload + health check
     ├── common/
     │   ├── env.ts                # Typed env access, fail-fast
     │   ├── pricing.ts            # Inclusive GST extraction, intra/inter-state splits and pricing copy
@@ -104,7 +108,7 @@ sorene/
     ├── lib/
     │   └── analytics/            # Typed GTM/GA4 event schema, tracker and useAnalytics hook
     ├── frontend/
-    │   ├── components/           # Shared UI primitives + BrandPage, StayTunedForm, ThemeProvider
+    │   ├── components/           # Shared UI primitives (incl. ResponsiveImage) + BrandPage, StayTunedForm, ThemeProvider
     │   ├── features/
     │   │   ├── admin/            # AdminShell, AdminDashboard, SubscribersTable, catalog/*
     │   │   ├── landing/          # Landing home/about views, header/footer, pouches, waitlist form

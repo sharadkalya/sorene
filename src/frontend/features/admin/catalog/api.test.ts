@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createProduct,
   deleteProduct,
+  getCatalogImageAsset,
   presignCatalogImages,
+  retryCatalogImageAsset,
   updateProduct,
   uploadCatalogImages,
 } from './api';
@@ -118,9 +120,19 @@ describe('catalog image upload api', () => {
           success: true,
           files: [
             {
+              id: 'img1',
               key: 'catalog/k1.jpg',
               url: 'https://cdn.example.com/catalog/k1.jpg',
               size: 5,
+              originalKey: 'catalog/k1.jpg',
+              originalUrl: 'https://cdn.example.com/catalog/k1.jpg',
+              originalWidth: null,
+              originalHeight: null,
+              originalFormat: null,
+              originalSize: 5,
+              variants: [],
+              status: 'uploaded',
+              error: null,
             },
           ],
         }),
@@ -129,7 +141,25 @@ describe('catalog image upload api', () => {
     const uploaded = await uploadCatalogImages([file]);
 
     expect(uploaded).toEqual([
-      { name: 'photo.jpg', url: 'https://cdn.example.com/catalog/k1.jpg', size: 5 },
+      {
+        name: 'photo.jpg',
+        url: 'https://cdn.example.com/catalog/k1.jpg',
+        size: 5,
+        asset: {
+          id: 'img1',
+          originalKey: 'catalog/k1.jpg',
+          originalUrl: 'https://cdn.example.com/catalog/k1.jpg',
+          originalWidth: null,
+          originalHeight: null,
+          originalFormat: null,
+          originalSize: 5,
+          variants: [],
+          status: 'uploaded',
+          error: null,
+          createdAt: undefined,
+          updatedAt: undefined,
+        },
+      },
     ]);
     expect(fetch).toHaveBeenNthCalledWith(
       1,
@@ -193,5 +223,41 @@ describe('catalog image upload api', () => {
       'Could not upload the image to storage. Please try again.',
     );
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches image status and retries processing', async () => {
+    const image = {
+      id: 'img/1',
+      originalKey: 'catalog/k1.jpg',
+      originalUrl: 'https://cdn.example.com/catalog/k1.jpg',
+      originalWidth: 1200,
+      originalHeight: 800,
+      originalFormat: 'jpeg',
+      originalSize: 5,
+      variants: [],
+      status: 'failed',
+      error: 'Corrupted image.',
+    };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(mockResponse({ success: true, image }))
+      .mockResolvedValueOnce(mockResponse({ success: true, image: { ...image, status: 'uploaded', error: null } }));
+
+    await expect(getCatalogImageAsset('img/1')).resolves.toMatchObject({ status: 'failed' });
+    expect(fetch).toHaveBeenNthCalledWith(1, '/api/admin/media/img%2F1');
+
+    await expect(retryCatalogImageAsset('img/1')).resolves.toMatchObject({ status: 'uploaded' });
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      '/api/admin/media/img%2F1/retry',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('throws safe errors when image status requests fail', async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      mockResponse({ success: false, error: { message: 'Image not found.' } }, { ok: false, status: 404 }),
+    );
+    await expect(getCatalogImageAsset('missing')).rejects.toThrow('Image not found.');
+    await expect(retryCatalogImageAsset('missing')).rejects.toThrow('Image not found.');
   });
 });

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import Button from '@/frontend/components/Button';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import { useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
 import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
@@ -81,9 +82,10 @@ export default function OrderScreen({ deliveryAddress, deliveryAddressId }: Orde
           <h2 className="font-semibold">Items</h2>
           {items.map((item) => (
             <div key={item.slug} className="flex items-center gap-3">
-              <img
-                src={item.image}
+              <ResponsiveImage
+                image={item.imageAsset ?? item.image}
                 alt={item.name}
+                sizes="56px"
                 className="w-14 h-14 object-cover rounded-lg border border-base-300"
               />
               <div className="flex-1 min-w-0">

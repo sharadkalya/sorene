@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Button from '@/frontend/components/Button';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import { formatPrice } from '@/frontend/features/storefront/format';
 import type { WishlistProductSummary } from './types';
 
@@ -23,7 +24,12 @@ export default function WishlistItemCard({ product, onRemove, removing = false }
             aria-label={`View ${product.name}`}
           >
             {product.image ? (
-              <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+              <ResponsiveImage
+                image={product.imageAsset ?? product.image}
+                alt={product.name}
+                sizes="80px"
+                className="w-full h-full object-cover"
+              />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-base-content/30">No image</div>
             )}

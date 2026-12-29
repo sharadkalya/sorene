@@ -5,7 +5,13 @@ vi.mock('./r2-client', () => ({
 }));
 
 import { getR2Client } from './r2-client';
-import { checkStorageHealth, deleteObjectKeys, listObjectKeys } from './r2-storage';
+import {
+  checkStorageHealth,
+  deleteObjectKeys,
+  getStoredObject,
+  listObjectKeys,
+  putStoredObject,
+} from './r2-storage';
 
 const getR2ClientMock = vi.mocked(getR2Client);
 
@@ -64,6 +70,47 @@ describe('checkStorageHealth', () => {
 
     expect(result.ok).toBe(false);
     expect(result.error).toContain('R2_BUCKET_NAME');
+  });
+});
+
+describe('stored object helpers', () => {
+  it('puts variants at the provided deterministic key', async () => {
+    process.env.R2_PUBLIC_URL = 'https://cdn.example.com';
+    const client = fakeClient();
+    client.send.mockResolvedValue({});
+    getR2ClientMock.mockReturnValue(client as never);
+
+    const result = await putStoredObject({
+      key: 'catalog/a-320.webp',
+      buffer: Buffer.from('variant'),
+      contentType: 'image/webp',
+    });
+
+    expect(result).toEqual({
+      key: 'catalog/a-320.webp',
+      url: 'https://cdn.example.com/catalog/a-320.webp',
+    });
+    expect(client.send).toHaveBeenCalledTimes(1);
+  });
+
+  it('downloads stored bytes and returns null for missing objects', async () => {
+    const client = fakeClient();
+    client.send
+      .mockResolvedValueOnce({
+        Body: { transformToByteArray: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])) },
+        ContentType: 'image/jpeg',
+      })
+      .mockRejectedValueOnce(Object.assign(new Error('not found'), { name: 'NoSuchKey' }));
+    getR2ClientMock.mockReturnValue(client as never);
+
+    const found = await getStoredObject('catalog/a.jpg');
+    expect(found).toEqual({
+      buffer: Buffer.from([1, 2, 3]),
+      contentType: 'image/jpeg',
+      size: 3,
+    });
+
+    await expect(getStoredObject('catalog/missing.jpg')).resolves.toBeNull();
   });
 });
 

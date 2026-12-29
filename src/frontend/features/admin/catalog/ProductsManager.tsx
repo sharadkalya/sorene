@@ -7,9 +7,11 @@ import type {
   CategoryRecord,
   CollectionRecord,
 } from '@/backend/features/catalog/catalog.types';
+import { findImageAssetByUrl } from '@/common/media';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
 import Checkbox from '@/frontend/components/Checkbox';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import TextInput from '@/frontend/components/TextInput';
 import {
   PRODUCT_STATUS_BADGE,
@@ -161,9 +163,13 @@ export default function ProductsManager({
                     <td>
                       <div className="flex items-center gap-3">
                         {product.images[0] ? (
-                          <img
-                            src={product.images[0]}
+                          <ResponsiveImage
+                            image={
+                              findImageAssetByUrl(product.imageAssets, product.images[0]) ??
+                              product.images[0]
+                            }
                             alt={product.name}
+                            sizes="48px"
                             className="w-12 h-12 object-cover rounded-lg border border-base-300"
                           />
                         ) : (

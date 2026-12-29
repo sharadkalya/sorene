@@ -18,10 +18,12 @@ import {
   isGstMaterialKey,
   type GstMaterialKey,
 } from '@/common/gst/gst-material-mappings';
+import { findImageAssetByUrl } from '@/common/media';
 import Button from '@/frontend/components/Button';
 import Checkbox from '@/frontend/components/Checkbox';
 import ColorInput from '@/frontend/components/ColorInput';
 import Radio from '@/frontend/components/Radio';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import Select from '@/frontend/components/Select';
 import Switch from '@/frontend/components/Switch';
 import Textarea from '@/frontend/components/Textarea';
@@ -707,6 +709,7 @@ export default function ProductEditor({
               <h2 className="text-lg font-semibold">Images</h2>
               <ImageUploader
                 images={form.images}
+                imageAssets={product.imageAssets ?? []}
                 max={12}
                 onChange={(images) =>
                   setForm((prev) => ({
@@ -765,10 +768,12 @@ export default function ProductEditor({
                           wrapperClassName="relative w-full"
                           labelClassName="block w-full"
                           label={
-                            <img
-                              src={image}
+                            <ResponsiveImage
+                              image={findImageAssetByUrl(product.imageAssets, image) ?? image}
                               alt=""
-                              className={`aspect-square w-full rounded-lg border-2 object-cover ${
+                              sizes="(min-width: 768px) 25vw, 50vw"
+                              aspectRatio="1 / 1"
+                              className={`w-full rounded-lg border-2 object-cover ${
                                 selected ? 'border-primary ring-2 ring-primary' : 'border-base-300'
                               }`}
                             />

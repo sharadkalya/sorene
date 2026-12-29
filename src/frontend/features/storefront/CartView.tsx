@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useAppDispatch, useAppSelector } from '@/frontend/store/hooks';
 import { useIsClient } from '@/frontend/hooks/useIsClient';
 import Button from '@/frontend/components/Button';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import { clearCart, removeItem, setQuantity } from '@/frontend/store/actions/cart.actions';
 import { selectCartItems, selectCartSubtotal } from '@/frontend/store/selectors/cart.selectors';
 import { useAnalytics, useTrackPageView } from '@/lib/analytics/useAnalytics';
@@ -62,9 +63,10 @@ export default function CartView() {
             key={item.slug}
             className="card bg-base-100 border border-base-300 card-side"
           >
-            <img
-              src={item.image}
+            <ResponsiveImage
+              image={item.imageAsset ?? item.image}
               alt={item.name}
+              sizes="(min-width: 768px) 128px, 96px"
               className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-l-xl"
             />
             <div className="card-body p-4 flex-row items-center justify-between">

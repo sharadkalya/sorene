@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import type { ImageAsset } from '@/common/media';
 import Button from '@/frontend/components/Button';
 import Badge from '@/frontend/components/Badge';
+import ResponsiveImage from '@/frontend/components/ResponsiveImage';
 import Switch from '@/frontend/components/Switch';
 import Textarea from '@/frontend/components/Textarea';
 import TextInput from '@/frontend/components/TextInput';
@@ -14,6 +16,7 @@ interface TaxonomyItem {
   slug: string;
   description: string;
   imageUrl: string;
+  imageAsset?: ImageAsset | null;
   isActive: boolean;
 }
 
@@ -175,9 +178,10 @@ export default function TaxonomyManager({ kind, initialItems }: TaxonomyManagerP
                   <tr key={item.id} className="hover">
                     <td>
                       {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
+                        <ResponsiveImage
+                          image={item.imageAsset ?? item.imageUrl}
                           alt={item.name}
+                          sizes="48px"
                           className="w-12 h-12 object-cover rounded-lg border border-base-300"
                         />
                       ) : (
@@ -245,6 +249,7 @@ export default function TaxonomyManager({ kind, initialItems }: TaxonomyManagerP
                 <span className="text-sm font-medium">Cover image</span>
                 <ImageUploader
                   images={form.imageUrl ? [form.imageUrl] : []}
+                  imageAssets={editing?.imageAsset ? [editing.imageAsset] : []}
                   max={1}
                   onChange={(images) => setForm((prev) => ({ ...prev, imageUrl: images[0] ?? '' }))}
                 />
