@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AppError } from '@/backend/errors';
 import { jsonError } from '@/backend/http';
 import { clientIp, rateLimit } from '@/backend/auth/rate-limit';
-import { joinWaitlist } from '@/backend/features/waitlist/waitlist.service';
+import { joinWaitlist } from '@/backend/features/subscribers/subscriber.service';
 
 const WINDOW_MS = 60_000;
 const MAX_ATTEMPTS = 5;

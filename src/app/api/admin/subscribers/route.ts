@@ -5,7 +5,7 @@ import { getSubscribers } from '@/backend/features/subscribers/subscriber.servic
 
 /**
  * GET /api/admin/subscribers
- * Admin-only list of stay-tuned subscribers, newest first.
+ * Admin-only list of waitlist and stay-tuned signups, newest first.
  */
 export async function GET() {
   const denied = await requireAdminApi();

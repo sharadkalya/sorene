@@ -8,7 +8,7 @@
 
 import { DEFAULT_IMAGE_WEBP_QUALITY } from './media';
 import { isValidGstin } from './pricing';
-import { SITE_DOMAIN } from './site';
+import { SITE_DOMAIN, SUPPORT_EMAIL } from './site';
 
 function readRequired(name: string): string {
   const value = process.env[name];
@@ -26,6 +26,12 @@ export function getMongoUri(): string {
 /** Resend API key used by the email integration. */
 export function getResendApiKey(): string {
   return readRequired('RESEND_API_KEY');
+}
+
+/** Inbox that receives admin signup notifications. Defaults to the support inbox. */
+export function getAdminNotificationEmail(): string {
+  const value = process.env.ADMIN_NOTIFICATION_EMAIL?.trim();
+  return value || SUPPORT_EMAIL;
 }
 
 /** Public base URL of the site (no trailing slash). Used for SEO metadata and the sitemap. */

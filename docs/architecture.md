@@ -76,7 +76,7 @@ Client-side checks are UX only - they can never grant access.
 
 - Each provider (email, R2 storage; payments later) is a module in `backend/integrations/`.
 - Provider clients are initialized lazily; config comes from `common/env.ts`; errors are normalized.
-- Business code calls small typed functions (`sendStayTunedEmail`, `sendContactEmail`, `checkStorageHealth`) - never the SDK directly.
+- Business code calls small typed functions (`sendNotifications`, `sendContactEmail`, `checkStorageHealth`) - never the SDK directly.
 - R2 is accessed through the S3-compatible API; see `integrations/storage/`. Image processing (Sharp validation, EXIF orientation and responsive WebP variants) lives in `integrations/images/` and is orchestrated by `features/media/` independently of the catalog feature.
 - WhatsApp (Meta Cloud API) lives in `integrations/whatsapp/` + `features/whatsapp/`; see `docs/whatsapp.md`.
 - Tax invoice PDFs are rendered server-side by `integrations/invoice/` using `@react-pdf/renderer` from the immutable `Order.invoice` snapshot; customer/admin downloads are served by `/api/customer/orders/[id]/invoice` and `/api/admin/orders/[id]/invoice`.

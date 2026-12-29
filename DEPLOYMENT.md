@@ -12,8 +12,9 @@ This application requires the following environment variables to be set:
 ### Optional / Feature Variables
 
 - `NEXT_PUBLIC_GTM_ID` - Public Google Tag Manager container ID (for example `GTM-XXXXXXX`). GTM loads only when set. Every analytics event carries an `environment` field (`local` | `staging` | `production`) derived from `NEXT_PUBLIC_VERCEL_ENV` or `NODE_ENV`.
-- `RESEND_API_KEY` - Resend API key; required for contact and stay-tuned emails to send
+- `RESEND_API_KEY` - Resend API key; required for contact, signup, and admin notification emails to send
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD` - Admin login credentials. If either is unset, admin login is disabled.
+- `ADMIN_NOTIFICATION_EMAIL` - Inbox that receives admin notifications for new waitlist/subscriber signups. Defaults to the support email when unset.
 - `GST_LEGAL_NAME` - Seller legal name printed on invoices: `PRIYANKA VISHWAKARMA`. Server-only; never expose via `NEXT_PUBLIC_`.
 - `GST_TRADE_NAME` - Seller trade name printed on invoices: `SORVENE`.
 - `GST_CONSTITUTION` - Seller business constitution printed on invoices: `Proprietorship` (defaults to `Proprietorship` when unset).

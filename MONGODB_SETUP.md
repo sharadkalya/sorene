@@ -24,14 +24,14 @@ yarn dev
 ```
 
 - The storefront `/` reads the active theme from the `SiteSettings` collection.
-- Submitting the stay-tuned form (`POST /api/stay-tuned`) writes a `Subscriber`
-  document; admins can review them at `/admin/subscribers`.
+- Submitting the waitlist or stay-tuned form (`POST /api/waitlist`, `POST /api/stay-tuned`)
+  writes a `Subscriber` document; admins can review all signups at `/admin/subscribers`.
 
 ## Collections & models
 
 | Collection | Model | Purpose |
 | --- | --- | --- |
-| `subscribers` | `backend/integrations/database/models/Subscriber.ts` | Stay-tuned interest + discount codes |
+| `subscribers` | `backend/integrations/database/models/Subscriber.ts` | Waitlist and stay-tuned signups + discount codes |
 | `sitesettings` | `backend/integrations/database/models/SiteSettings.ts` | Active theme |
 
 ## Troubleshooting

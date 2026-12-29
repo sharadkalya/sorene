@@ -44,7 +44,7 @@ its own identity.
 - Identifiers, enums (themes), string lengths, and formats (email) are constrained; unknown themes are rejected.
 - Server-recalculated values are authoritative; never trust client-supplied prices/totals/roles.
 - `POST /api/contact` validates input with Zod, is rate-limited, and emails the fixed support address (`hello@sorvenestudio.com`) through Resend; message content is escaped in the HTML email body.
-- `POST /api/waitlist` validates input with Zod server-side, requires an email or WhatsApp number, and is rate-limited before persisting a `WaitlistEntry` in MongoDB. The browser only shows the thank-you message after the save succeeds.
+- `POST /api/waitlist` validates input with Zod server-side (the shared schema also validates the browser form), requires an email or WhatsApp number, and is rate-limited before persisting a `Subscriber` in MongoDB. The browser only shows the thank-you message after the save succeeds. Only newly created signups trigger best-effort notifications (retried requests that match an existing signup do not notify again), emailing the signup and `ADMIN_NOTIFICATION_EMAIL` (falling back to the support inbox) through Resend; email and WhatsApp channels are handled independently, WhatsApp notifications are a no-op TODO, and delivery failures never fail the request.
 
 ## Storage & files
 

@@ -77,9 +77,9 @@ sorene/
     │   ├── errors.ts             # AppError + HTTP status mapping
     │   ├── http.ts               # jsonError (non-leaking error responses)
     │   ├── features/
-    │   │   ├── subscribers/      # types, validation, repository, service
+    │   │   ├── subscribers/      # types, validation, repository, service (waitlist + stay-tuned)
+    │   │   ├── notifications/    # sendNotifications abstract: email + WhatsApp TODO
     │   │   ├── contact/          # validation, service (contact form -> support email)
-    │   │   ├── waitlist/         # types, validation, repository, service (landing waitlist)
     │   │   ├── settings/         # validation, repository, service
     │   │   ├── catalog/          # types, validation, repository, service, slug
     │   │   ├── media/            # upload coordination, image records, async Sharp processing, retries
@@ -89,8 +89,8 @@ sorene/
     │   └── integrations/
     │       ├── database/
     │       │   ├── connection.ts         # Shared Mongoose connection
-    │       │   └── models/               # Subscriber, WaitlistEntry, SiteSettings, Category, Collection, Product, MediaImage
-    │       ├── email/            # email-client (contact + stay-tuned) + stay-tuned-template
+    │       │   └── models/               # Subscriber, SiteSettings, Category, Collection, Product, MediaImage
+    │       ├── email/            # email-client (contact, waitlist/subscriber + admin notifications) + stay-tuned-template
     │       ├── images/           # Sharp validation, orientation and responsive WebP variant generation
     │       ├── payments/         # provider contract + factory + razorpay client/signature
     │       ├── whatsapp/         # Cloud API client + webhook signature check

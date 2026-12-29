@@ -2,11 +2,11 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/backend/errors';
 
-vi.mock('@/backend/features/waitlist/waitlist.service', () => ({
+vi.mock('@/backend/features/subscribers/subscriber.service', () => ({
   joinWaitlist: vi.fn(),
 }));
 
-import { joinWaitlist } from '@/backend/features/waitlist/waitlist.service';
+import { joinWaitlist } from '@/backend/features/subscribers/subscriber.service';
 import { POST } from './route';
 
 const joinWaitlistMock = vi.mocked(joinWaitlist);
