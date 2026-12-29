@@ -336,7 +336,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
                         priority={index === 0}
                         loading={Math.abs(index - activeIndex) <= 1 ? 'eager' : 'lazy'}
                         draggable={false}
-                        className="w-full h-full object-cover select-none"
+                        className="w-full h-full object-contain select-none"
                       />
                     </div>
                   ))}
@@ -416,7 +416,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
                   key={image}
                   type="button"
                   onClick={() => handleImageSelect(index)}
-                  className={`w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 ${
+                  className={`w-20 h-20 shrink-0 rounded-lg overflow-hidden border-2 bg-base-200 ${
                     index === activeIndex ? 'border-primary' : 'border-base-300'
                   }`}
                 >
@@ -424,7 +424,7 @@ export default function ProductDetail({ product, related }: ProductDetailProps) 
                     image={findImageAssetByUrl(product.imageAssets, image) ?? image}
                     alt=""
                     sizes="80px"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 </button>
               ))}

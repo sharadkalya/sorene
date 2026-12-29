@@ -170,7 +170,7 @@ export default function ProductsManager({
                             }
                             alt={product.name}
                             sizes="48px"
-                            className="w-12 h-12 object-cover rounded-lg border border-base-300"
+                            className="w-12 h-12 object-contain bg-base-200 rounded-lg border border-base-300"
                           />
                         ) : (
                           <div className="w-12 h-12 rounded-lg bg-base-200 flex items-center justify-center text-base-content/40">

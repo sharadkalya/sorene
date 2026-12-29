@@ -114,7 +114,7 @@ export default function OrderDetails({ order }: { order: Order }) {
                   <img
                     src={item.image}
                     alt={item.name}
-                    className="w-14 h-14 object-cover rounded-lg border border-base-300"
+                    className="w-14 h-14 object-contain bg-base-200 rounded-lg border border-base-300"
                   />
                 )}
                 <div className="flex-1 min-w-0">

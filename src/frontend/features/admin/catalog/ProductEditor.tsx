@@ -773,7 +773,7 @@ export default function ProductEditor({
                               alt=""
                               sizes="(min-width: 768px) 25vw, 50vw"
                               aspectRatio="1 / 1"
-                              className={`w-full rounded-lg border-2 object-cover ${
+                              className={`w-full rounded-lg border-2 bg-base-200 object-contain ${
                                 selected ? 'border-primary ring-2 ring-primary' : 'border-base-300'
                               }`}
                             />

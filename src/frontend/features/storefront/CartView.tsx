@@ -67,7 +67,7 @@ export default function CartView() {
               image={item.imageAsset ?? item.image}
               alt={item.name}
               sizes="(min-width: 768px) 128px, 96px"
-              className="w-24 h-24 md:w-32 md:h-32 object-cover rounded-l-xl"
+              className="w-24 h-24 md:w-32 md:h-32 object-contain bg-base-200 rounded-l-xl"
             />
             <div className="card-body p-4 flex-row items-center justify-between">
               <div className="min-w-0">

@@ -199,7 +199,7 @@ export default function ImageUploader({
                 image={asset ?? image}
                 alt="Uploaded"
                 sizes="80px"
-                className="w-20 h-20 object-cover rounded-lg border border-base-300"
+                className="w-20 h-20 object-contain bg-base-200 rounded-lg border border-base-300"
               />
               {pending && (
                 <div

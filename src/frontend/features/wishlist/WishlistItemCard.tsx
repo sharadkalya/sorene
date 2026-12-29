@@ -28,7 +28,7 @@ export default function WishlistItemCard({ product, onRemove, removing = false }
                 image={product.imageAsset ?? product.image}
                 alt={product.name}
                 sizes="80px"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-base-content/30">No image</div>
