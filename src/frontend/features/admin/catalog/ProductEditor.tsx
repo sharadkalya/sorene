@@ -12,6 +12,11 @@ import type {
   ProductStatus,
 } from '@/backend/features/catalog/catalog.types';
 import {
+  DEFAULT_DIMENSION_UNIT,
+  type DimensionUnit,
+  type ProductKeyFeature,
+} from '@/common/product-features';
+import {
   DEFAULT_GST_MATERIAL_KEY,
   GST_MATERIAL_MAPPINGS,
   getGstMaterialMapping,
@@ -31,6 +36,11 @@ import TextInput from '@/frontend/components/TextInput';
 import { PRODUCT_STATUS_OPTIONS } from '@/frontend/features/catalog/product-status';
 import ImageUploader from './ImageUploader';
 import {
+  ProductLifestyleImageSection,
+  ProductUploadImageSection,
+} from './ProductPhotoSections';
+import {
+  ProductDimensionsSection,
   ProductFaqsSection,
   ProductFeaturesSection,
   ProductPoliciesSection,
@@ -46,10 +56,14 @@ const SECTIONS = [
   { id: 'description', label: 'Description' },
   { id: 'details', label: 'Materials & manufacturing' },
   { id: 'features', label: 'Features & package' },
+  { id: 'dimensions', label: 'Dimensions' },
   { id: 'policies', label: 'Delivery, returns & warranty' },
   { id: 'faqs', label: 'FAQs' },
   { id: 'images', label: 'Images' },
   { id: 'hover-image', label: 'Hover image' },
+  { id: 'lifestyle-image', label: 'Lifestyle photo' },
+  { id: 'cutout-image', label: 'Transparent background' },
+  { id: 'pouch-image', label: 'Pouch photo' },
   { id: 'related', label: 'Related products' },
   { id: 'organization', label: 'Categories & collections' },
   { id: 'gst', label: 'GST & HSN' },
@@ -75,6 +89,9 @@ interface ProductForm extends ProductPoliciesForm {
   compareAtPrice: string;
   images: string[];
   hoverImage: string | null;
+  lifestyleImage: string | null;
+  cutoutImage: string | null;
+  pouchImage: string | null;
   categoryIds: string[];
   collectionIds: string[];
   status: ProductStatus;
@@ -89,7 +106,11 @@ interface ProductForm extends ProductPoliciesForm {
   hsnManualOverride: boolean;
   gstRateManualOverride: boolean;
   stockQuantity: string;
-  keyFeatures: string[];
+  keyFeatures: ProductKeyFeature[];
+  dimensionsUnit: DimensionUnit;
+  dimensionsLength: string;
+  dimensionsWidth: string;
+  dimensionsHeight: string;
   specifications: ProductSpecification[];
   whatsIncluded: string[];
   faqs: ProductFaq[];
@@ -98,6 +119,19 @@ interface ProductForm extends ProductPoliciesForm {
 
 function isNearBottom(): boolean {
   return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+}
+
+function editableKeyFeatures(features: ProductKeyFeature[] | undefined): ProductKeyFeature[] {
+  return (features ?? []).flatMap((feature) => {
+    const title = typeof feature?.title === 'string' ? feature.title : '';
+    const info = typeof feature?.info === 'string' ? feature.info : '';
+    if (!title && !info) return [];
+    return [{ icon: feature?.icon ?? null, title, info }];
+  });
+}
+
+function dimensionValue(value: number | null | undefined): string {
+  return value == null ? '' : String(value);
 }
 
 function toggleId(list: string[], id: string): string[] {
@@ -179,7 +213,27 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     return 'Exchange period is required when exchanges are allowed.';
   }
 
-  const keyFeatures = form.keyFeatures.map((entry) => entry.trim()).filter(Boolean);
+  const keyFeatures = form.keyFeatures
+    .map((entry) => ({
+      icon: entry.icon ?? null,
+      title: entry.title.trim(),
+      info: entry.info.trim(),
+    }))
+    .filter((entry) => entry.title);
+  const dimensionValues = [form.dimensionsLength, form.dimensionsWidth, form.dimensionsHeight].map(
+    (value) => value.trim(),
+  );
+  let dimensions: UpdateProductInput['dimensions'] = null;
+  if (dimensionValues.some(Boolean)) {
+    if (dimensionValues.some((value) => !value)) {
+      return 'Enter length, width and height, or leave all dimensions empty.';
+    }
+    const [length, width, height] = dimensionValues.map(Number);
+    if (![length, width, height].every((value) => Number.isFinite(value) && value > 0)) {
+      return 'Dimensions must be positive numbers.';
+    }
+    dimensions = { unit: form.dimensionsUnit, length, width, height };
+  }
   const whatsIncluded = form.whatsIncluded.map((entry) => entry.trim()).filter(Boolean);
   const specifications: ProductSpecification[] = [];
   for (const item of form.specifications) {
@@ -205,6 +259,9 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     compareAtPrice,
     images: form.images,
     hoverImage: form.hoverImage,
+    lifestyleImage: form.lifestyleImage,
+    cutoutImage: form.cutoutImage,
+    pouchImage: form.pouchImage,
     categories: form.categoryIds,
     collections: form.collectionIds,
     status: form.status,
@@ -215,6 +272,7 @@ function buildPayload(form: ProductForm): UpdateProductInput | string {
     color,
     stockQuantity,
     keyFeatures,
+    dimensions,
     specifications,
     whatsIncluded,
     deliveryInfo: form.deliveryInfo.trim(),
@@ -256,6 +314,9 @@ export default function ProductEditor({
       compareAtPrice: product.compareAtPrice != null ? String(product.compareAtPrice) : '',
       images: product.images,
       hoverImage: product.hoverImage ?? null,
+      lifestyleImage: product.lifestyleImage ?? null,
+      cutoutImage: product.cutoutImage ?? null,
+      pouchImage: product.pouchImage ?? null,
       categoryIds: product.categories.map((category) => category.id),
       collectionIds: product.collections.map((collection) => collection.id),
       status: product.status,
@@ -277,7 +338,11 @@ export default function ProductEditor({
       gstRateManualOverride:
         storedGstRate != null && storedGstRate !== mapping?.gstRatePercent,
       stockQuantity: String(product.stockQuantity ?? 0),
-      keyFeatures: [...(product.keyFeatures ?? [])],
+      keyFeatures: editableKeyFeatures(product.keyFeatures),
+      dimensionsUnit: product.dimensions?.unit ?? DEFAULT_DIMENSION_UNIT,
+      dimensionsLength: dimensionValue(product.dimensions?.length),
+      dimensionsWidth: dimensionValue(product.dimensions?.width),
+      dimensionsHeight: dimensionValue(product.dimensions?.height),
       specifications: (product.specifications ?? []).map((item) => ({ ...item })),
       whatsIncluded: [...(product.whatsIncluded ?? [])],
       deliveryInfo: product.deliveryInfo ?? '',
@@ -687,6 +752,21 @@ export default function ProductEditor({
             }
           />
 
+          <ProductDimensionsSection
+            unit={form.dimensionsUnit}
+            length={form.dimensionsLength}
+            width={form.dimensionsWidth}
+            height={form.dimensionsHeight}
+            onUnitChange={(dimensionsUnit) => setForm((prev) => ({ ...prev, dimensionsUnit }))}
+            onLengthChange={(dimensionsLength) =>
+              setForm((prev) => ({ ...prev, dimensionsLength }))
+            }
+            onWidthChange={(dimensionsWidth) => setForm((prev) => ({ ...prev, dimensionsWidth }))}
+            onHeightChange={(dimensionsHeight) =>
+              setForm((prev) => ({ ...prev, dimensionsHeight }))
+            }
+          />
+
           <ProductPoliciesSection
             value={{
               deliveryInfo: form.deliveryInfo,
@@ -717,6 +797,10 @@ export default function ProductEditor({
                     images,
                     hoverImage:
                       prev.hoverImage && images.includes(prev.hoverImage) ? prev.hoverImage : null,
+                    lifestyleImage:
+                      prev.lifestyleImage && images.includes(prev.lifestyleImage)
+                        ? prev.lifestyleImage
+                        : null,
                   }))
                 }
               />
@@ -791,6 +875,30 @@ export default function ProductEditor({
               )}
             </div>
           </section>
+
+          <ProductLifestyleImageSection
+            images={form.images}
+            imageAssets={product.imageAssets ?? []}
+            selected={form.lifestyleImage}
+            onChange={(lifestyleImage) => setForm((prev) => ({ ...prev, lifestyleImage }))}
+          />
+
+          <ProductUploadImageSection
+            id="cutout-image"
+            title="Photo with transparent background"
+            description="PNG or WebP. Turns on the morning to evening section."
+            image={form.cutoutImage}
+            accept="image/png,image/webp"
+            onChange={(cutoutImage) => setForm((prev) => ({ ...prev, cutoutImage }))}
+          />
+
+          <ProductUploadImageSection
+            id="pouch-image"
+            title="Pouch photo"
+            description="Without it, the closest pouch colour from settings is used."
+            image={form.pouchImage}
+            onChange={(pouchImage) => setForm((prev) => ({ ...prev, pouchImage }))}
+          />
 
           <ProductRelatedSection
             products={products}

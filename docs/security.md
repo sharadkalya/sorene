@@ -50,7 +50,7 @@ its own identity.
 
 - Product media is stored in Cloudflare R2 via the S3-compatible API; the client lives in `backend/integrations/storage/` and all credentials stay server-side.
 - `GET /api/status/r2` (admin-only) uploads and deletes a test object to verify configuration.
-- `POST /api/admin/maintenance/cleanup-images` (admin-only) deletes bucket objects not referenced by any product, category, collection, blog cover, customer avatar, or order snapshot.
+- `POST /api/admin/maintenance/cleanup-images` (admin-only) deletes bucket objects not referenced by any product (including lifestyle, transparent-background and pouch photos), category, collection, blog cover, customer avatar, order snapshot or storefront settings photo.
 - Admin catalog images upload directly to R2: `POST /api/admin/media/presign` (admin-only) validates declared type/size (max 10MB, max 12 images) and returns short-lived presigned PUT URLs with server-generated `catalog/<uuid>.<ext>` keys; `POST /api/admin/media/confirm` (admin-only) checks the stored object's size and content type with `HeadObject`, registers a `MediaImage` record, and schedules asynchronous processing after the response. `POST /api/admin/media` remains a server-proxied fallback for small uploads. Clients never choose arbitrary object keys.
 - Image processing downloads the stored original from R2, validates actual image bytes, MIME type, dimensions and size with Sharp, auto-orients EXIF and strips metadata, and uploads WebP variants at 320/640/1200/2000px widths without upscaling. The original stays in R2. Variant keys are deterministic (`catalog/<uuid>-<width>.webp`) so retries overwrite rather than duplicate objects. Processing failures are stored as safe error messages on the image record; admins can poll `GET /api/admin/media/[id]` and retry via `POST /api/admin/media/[id]/retry`. The WebP quality is configurable with `IMAGE_WEBP_QUALITY` (default 85).
 - The R2 bucket must allow CORS `PUT` from the site origin (and local dev origin) with the `Content-Type` header for direct uploads. Server-side processing requires R2 read access for originals in addition to write access for variants.
@@ -90,6 +90,7 @@ its own identity.
 | --- | --- |
 | `GET /api/admin/subscribers` | Admin session |
 | `PUT /api/settings` | Admin session |
+| `PUT /api/admin/storefront` | Admin session |
 | `POST /api/admin/logout` | none (clears cookie) |
 | `GET /api/settings` | public (theme is not secret) |
 | `POST /api/stay-tuned` | public (rate-limit as abuse control) |

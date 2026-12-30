@@ -13,6 +13,12 @@ import ProductModel, { type IProduct } from '@/backend/integrations/database/mod
 import { listMediaAssetsByUrls } from '@/backend/features/media/media.repository';
 import { isGstMaterialKey, type GstMaterialKey } from '@/common/gst/gst-material-mappings';
 import type { ImageAsset } from '@/common/media';
+import {
+  isDimensionUnit,
+  isKeyFeatureIconKey,
+  type ProductDimensions,
+  type ProductKeyFeature,
+} from '@/common/product-features';
 import type {
   ActiveProductRecord,
   AdminProductRecord,
@@ -48,6 +54,9 @@ export interface ProductData {
   compareAtPrice?: number | null;
   images: string[];
   hoverImage?: string | null;
+  lifestyleImage?: string | null;
+  cutoutImage?: string | null;
+  pouchImage?: string | null;
   categories: string[];
   collections: string[];
   status: ProductStatus;
@@ -57,7 +66,8 @@ export interface ProductData {
   primaryMaterial?: GstMaterialKey | null;
   color?: ProductColor | null;
   stockQuantity?: number;
-  keyFeatures?: string[];
+  keyFeatures?: ProductKeyFeature[];
+  dimensions?: ProductDimensions | null;
   specifications?: ProductSpecification[];
   whatsIncluded?: string[];
   deliveryInfo?: string;
@@ -125,6 +135,60 @@ type PopulatedProduct = DocWithId<IProduct> & {
   collections: DocWithId<ICollection>[];
 };
 
+function normalizeKeyFeatures(value: unknown): ProductKeyFeature[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (typeof entry === 'string') {
+      const text = entry.trim();
+      if (!text) return [];
+      const colon = text.indexOf(':');
+      return [
+        {
+          icon: null,
+          title: colon < 0 ? text : text.slice(0, colon).trim(),
+          info: colon < 0 ? '' : text.slice(colon + 1).trim(),
+        },
+      ];
+    }
+    if (!entry || typeof entry !== 'object') return [];
+    const raw = entry as { text?: unknown; title?: unknown; info?: unknown; icon?: unknown };
+    const icon = isKeyFeatureIconKey(raw.icon) ? raw.icon : null;
+    if (typeof raw.title === 'string') {
+      const title = raw.title.trim();
+      if (!title) return [];
+      return [{ icon, title, info: typeof raw.info === 'string' ? raw.info.trim() : '' }];
+    }
+    if (typeof raw.text === 'string') {
+      const text = raw.text.trim();
+      if (!text) return [];
+      const colon = text.indexOf(':');
+      return [
+        {
+          icon,
+          title: colon < 0 ? text : text.slice(0, colon).trim(),
+          info: colon < 0 ? '' : text.slice(colon + 1).trim(),
+        },
+      ];
+    }
+    return [];
+  });
+}
+
+function normalizeDimensions(value: unknown): ProductDimensions | null {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as { unit?: unknown; length?: unknown; width?: unknown; height?: unknown };
+  const length = Number(raw.length);
+  const width = Number(raw.width);
+  const height = Number(raw.height);
+  if (![length, width, height].every((n) => Number.isFinite(n) && n > 0)) return null;
+  return {
+    unit: isDimensionUnit(raw.unit) ? raw.unit : 'cm',
+    length,
+    width,
+    height,
+  };
+}
+
 function toProductRecord(doc: PopulatedProduct): ProductRecord {
   return {
     id: doc._id.toString(),
@@ -135,6 +199,9 @@ function toProductRecord(doc: PopulatedProduct): ProductRecord {
     compareAtPrice: doc.compareAtPrice ?? null,
     images: doc.images ?? [],
     hoverImage: doc.hoverImage ?? null,
+    lifestyleImage: doc.lifestyleImage ?? null,
+    cutoutImage: doc.cutoutImage ?? null,
+    pouchImage: doc.pouchImage ?? null,
     categories: (doc.categories ?? []).map(toCategoryRecord),
     collections: (doc.collections ?? []).map(toCollectionRecord),
     status: normalizeProductStatus(doc.status),
@@ -143,7 +210,8 @@ function toProductRecord(doc: PopulatedProduct): ProductRecord {
     manufacturingInfo: doc.manufacturingInfo ?? '',
     primaryMaterial: isGstMaterialKey(doc.primaryMaterial) ? doc.primaryMaterial : null,
     color: doc.color ? { name: doc.color.name, hex: doc.color.hex } : null,
-    keyFeatures: doc.keyFeatures ?? [],
+    keyFeatures: normalizeKeyFeatures(doc.keyFeatures),
+    dimensions: normalizeDimensions(doc.dimensions),
     specifications: (doc.specifications ?? []).map((specification) => ({
       label: specification.label,
       value: specification.value,

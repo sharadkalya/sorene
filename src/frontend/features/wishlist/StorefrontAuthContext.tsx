@@ -11,6 +11,8 @@ import { createContext, useContext } from 'react';
 export interface StorefrontAuthState {
   isAuthenticated: boolean;
   wishlistCount: number;
+  /** Saved wishlist slugs for signed-in shoppers (visible products only). */
+  wishlistSlugs?: string[];
 }
 
 const StorefrontAuthContext = createContext<StorefrontAuthState>({

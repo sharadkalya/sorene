@@ -17,6 +17,7 @@ interface ImageUploaderProps {
   onChange: (images: string[]) => void;
   max?: number;
   imageAssets?: ImageAsset[];
+  accept?: string;
 }
 
 const POLL_INTERVAL_MS = 1500;
@@ -39,6 +40,7 @@ export default function ImageUploader({
   onChange,
   max = 12,
   imageAssets,
+  accept = 'image/*',
 }: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -108,9 +110,20 @@ export default function ImageUploader({
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
 
-    const files = Array.from(fileList).filter((file) => file.type.startsWith('image/'));
+    const allowedTypes = accept
+      .split(',')
+      .map((type) => type.trim().toLowerCase())
+      .filter(Boolean);
+    const acceptsAllImages = allowedTypes.includes('image/*');
+    const files = Array.from(fileList).filter(
+      (file) =>
+        file.type.startsWith('image/') &&
+        (acceptsAllImages || allowedTypes.includes(file.type.toLowerCase())),
+    );
     if (files.length === 0) {
-      setError('Please choose image files.');
+      setError(
+        acceptsAllImages ? 'Please choose image files.' : 'Please choose PNG or WebP files.',
+      );
       return;
     }
 
@@ -184,7 +197,10 @@ export default function ImageUploader({
             (minimum 1200 × 1500 px). Upload sharp, well-lit photos with the entire product
             visible. Avoid blurry, compressed or watermarked images.
           </p>
-          <p className="text-xs italic">JPEG, PNG and WebP supported. Max 10 MB.</p>
+          <p className="text-xs italic">
+            {accept === 'image/*' ? 'JPEG, PNG and WebP supported.' : 'PNG and WebP supported.'} Max
+            10 MB.
+          </p>
         </div>
       </div>
 
@@ -270,7 +286,7 @@ export default function ImageUploader({
 
       <FileInput
         ref={inputRef}
-        accept="image/*"
+        accept={accept}
         multiple
         onChange={(event) => handleFiles(event.target.files)}
       />

@@ -108,7 +108,8 @@ describe('catalog.repository products', () => {
       manufacturingInfo: '',
       color: null,
       stockQuantity: 0,
-      keyFeatures: ['Structured silhouette'],
+      keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
+      dimensions: { unit: 'cm', length: 28, width: 22, height: 8 },
       specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
       whatsIncluded: ['Dust bag'],
       deliveryInfo: 'Ships in 3 days',
@@ -128,7 +129,10 @@ describe('catalog.repository products', () => {
 
     const product = await getAdminProductById(id);
 
-    expect(product?.keyFeatures).toEqual(['Structured silhouette']);
+    expect(product?.keyFeatures).toEqual([
+      { icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' },
+    ]);
+    expect(product?.dimensions).toEqual({ unit: 'cm', length: 28, width: 22, height: 8 });
     expect(product?.specifications).toEqual([{ label: 'Dimensions', value: '30 x 20 cm' }]);
     expect(product?.whatsIncluded).toEqual(['Dust bag']);
     expect(product?.deliveryInfo).toBe('Ships in 3 days');
@@ -139,6 +143,42 @@ describe('catalog.repository products', () => {
     expect(product?.warrantyInfo).toBe('6 month warranty');
     expect(product?.faqs).toEqual([{ question: 'Is it leather?', answer: 'Yes.' }]);
     expect(product?.relatedProducts).toEqual([relatedId]);
+  });
+
+  it('normalizes legacy string key features and unknown icons', async () => {
+    const id = '507f1f77bcf86cd799439011';
+    const doc = {
+      _id: { toString: () => id },
+      name: 'The Arch Bag',
+      slug: 'the-arch-bag',
+      description: '',
+      price: 0,
+      compareAtPrice: null,
+      images: [],
+      categories: [],
+      collections: [],
+      status: 'draft',
+      featured: false,
+      keyFeatures: [
+        'Structured silhouette',
+        { text: 'Key latch: Easy to find', icon: 'key' },
+        { text: 'Bad icon', icon: 'unknown' },
+      ],
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    };
+    findByIdMock.mockReturnValue({
+      populate: () => ({ exec: vi.fn().mockResolvedValue(doc) }),
+    } as never);
+
+    const product = await getAdminProductById(id);
+
+    expect(product?.keyFeatures).toEqual([
+      { icon: null, title: 'Structured silhouette', info: '' },
+      { icon: 'key', title: 'Key latch', info: 'Easy to find' },
+      { icon: null, title: 'Bad icon', info: '' },
+    ]);
+    expect(product?.dimensions).toBeNull();
   });
 
   it('filters featured products when requested', async () => {

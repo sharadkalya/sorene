@@ -1,12 +1,22 @@
 'use client';
 
+import { useState } from 'react';
 import type {
   AdminProductRecord,
   ProductFaq,
   ProductSpecification,
 } from '@/backend/features/catalog/catalog.types';
+import {
+  DEFAULT_DIMENSION_UNIT,
+  DIMENSION_UNITS,
+  KEY_FEATURE_ICONS,
+  type DimensionUnit,
+  type KeyFeatureIconKey,
+  type ProductKeyFeature,
+} from '@/common/product-features';
 import Button from '@/frontend/components/Button';
 import Checkbox from '@/frontend/components/Checkbox';
+import Select from '@/frontend/components/Select';
 import Switch from '@/frontend/components/Switch';
 import TextInput from '@/frontend/components/TextInput';
 import Textarea from '@/frontend/components/Textarea';
@@ -158,11 +168,175 @@ function SpecificationsEditor({
   );
 }
 
+function KeyFeatureIconGlyph({
+  iconKey,
+  size = 24,
+}: {
+  iconKey: KeyFeatureIconKey;
+  size?: number;
+}) {
+  const icon = KEY_FEATURE_ICONS.find((entry) => entry.key === iconKey);
+  if (!icon) return null;
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={icon.path} />
+    </svg>
+  );
+}
+
+interface KeyFeaturesEditorProps {
+  items: ProductKeyFeature[];
+  onChange: (items: ProductKeyFeature[]) => void;
+}
+
+function KeyFeaturesEditor({ items, onChange }: KeyFeaturesEditorProps) {
+  const [pickerIndex, setPickerIndex] = useState<number | null>(null);
+  const pickerItem = pickerIndex !== null ? items[pickerIndex] : undefined;
+
+  const updateItem = (index: number, patch: Partial<ProductKeyFeature>) => {
+    onChange(items.map((item, entryIndex) => (entryIndex === index ? { ...item, ...patch } : item)));
+  };
+
+  const chooseIcon = (icon: KeyFeatureIconKey) => {
+    if (pickerIndex === null) return;
+    updateItem(pickerIndex, { icon });
+    setPickerIndex(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm font-medium">Key features (optional)</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => onChange([...items, { icon: null, title: '', info: '' }])}
+        >
+          Add key feature
+        </Button>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-base-content/50">No key features added yet.</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {items.map((item, index) => (
+            <div
+              key={index}
+              className="grid grid-cols-1 gap-2 sm:grid-cols-[44px_minmax(0,1fr)_minmax(0,1.4fr)_auto_auto] sm:items-center"
+            >
+              <div
+                aria-label="Selected icon preview"
+                className="flex size-11 items-center justify-center rounded-lg border border-base-300 bg-base-200"
+              >
+                {item.icon ? (
+                  <KeyFeatureIconGlyph iconKey={item.icon} />
+                ) : (
+                  <span className="text-[10px] text-base-content/40">None</span>
+                )}
+              </div>
+              <TextInput
+                type="text"
+                value={item.title ?? ''}
+                onChange={(event) => updateItem(index, { title: event.target.value })}
+                placeholder="Title"
+                aria-label={`Key feature ${index + 1} title`}
+              />
+              <TextInput
+                type="text"
+                value={item.info ?? ''}
+                onChange={(event) => updateItem(index, { info: event.target.value })}
+                placeholder="Info"
+                aria-label={`Key feature ${index + 1} info`}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPickerIndex(index)}
+              >
+                {item.icon ? 'Change icon' : 'Select icon'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-error"
+                aria-label={`Remove key feature ${index + 1}`}
+                onClick={() => onChange(items.filter((_, entryIndex) => entryIndex !== index))}
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {pickerIndex !== null && pickerItem && (
+        <div
+          className="modal modal-open"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="key-feature-icon-title"
+        >
+          <button
+            type="button"
+            className="modal-backdrop"
+            aria-label="Close icon picker"
+            onClick={() => setPickerIndex(null)}
+          />
+          <div className="modal-box max-w-xl p-6">
+            <h3 id="key-feature-icon-title" className="text-lg font-bold">
+              Select icon
+            </h3>
+            <p className="mt-1 text-sm text-base-content/70">
+              Choose an icon to show beside this key feature.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {KEY_FEATURE_ICONS.map((icon) => {
+                const selected = pickerItem.icon === icon.key;
+                return (
+                  <Button
+                    key={icon.key}
+                    type="button"
+                    variant={selected ? 'primary' : 'outline'}
+                    aria-label={`Select ${icon.label} icon`}
+                    className="h-auto min-h-24 flex-col gap-2 py-3"
+                    onClick={() => chooseIcon(icon.key)}
+                  >
+                    <KeyFeatureIconGlyph iconKey={icon.key} size={30} />
+                    <span className="whitespace-normal text-xs font-normal">{icon.label}</span>
+                  </Button>
+                );
+              })}
+            </div>
+            <div className="modal-action">
+              <Button type="button" variant="outline" onClick={() => setPickerIndex(null)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface ProductFeaturesSectionProps {
-  keyFeatures: string[];
+  keyFeatures: ProductKeyFeature[];
   specifications: ProductSpecification[];
   whatsIncluded: string[];
-  onKeyFeaturesChange: (items: string[]) => void;
+  onKeyFeaturesChange: (items: ProductKeyFeature[]) => void;
   onSpecificationsChange: (items: ProductSpecification[]) => void;
   onWhatsIncludedChange: (items: string[]) => void;
 }
@@ -179,15 +353,7 @@ export function ProductFeaturesSection({
     <section id="features" className="card bg-base-100 border border-base-300 scroll-mt-6">
       <div className="card-body gap-4">
         <h2 className="text-lg font-semibold">Features & package</h2>
-        <StringListEditor
-          label="Key features (optional)"
-          itemLabel="Key feature"
-          items={keyFeatures}
-          placeholder="Key feature"
-          addLabel="Add key feature"
-          emptyText="No key features added yet."
-          onChange={onKeyFeaturesChange}
-        />
+        <KeyFeaturesEditor items={keyFeatures} onChange={onKeyFeaturesChange} />
         <StringListEditor
           label="What's included in the package (optional)"
           itemLabel="Included item"
@@ -198,6 +364,98 @@ export function ProductFeaturesSection({
           onChange={onWhatsIncludedChange}
         />
         <SpecificationsEditor items={specifications} onChange={onSpecificationsChange} />
+      </div>
+    </section>
+  );
+}
+
+interface ProductDimensionsSectionProps {
+  unit: DimensionUnit;
+  length: string;
+  width: string;
+  height: string;
+  onUnitChange: (unit: DimensionUnit) => void;
+  onLengthChange: (value: string) => void;
+  onWidthChange: (value: string) => void;
+  onHeightChange: (value: string) => void;
+}
+
+export function ProductDimensionsSection({
+  unit = DEFAULT_DIMENSION_UNIT,
+  length,
+  width,
+  height,
+  onUnitChange,
+  onLengthChange,
+  onWidthChange,
+  onHeightChange,
+}: ProductDimensionsSectionProps) {
+  return (
+    <section id="dimensions" className="card bg-base-100 border border-base-300 scroll-mt-6">
+      <div className="card-body gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">Dimensions</h2>
+          <p className="text-sm text-base-content/70">
+            Enter the bag dimensions in one unit. Leave all three fields empty if dimensions are
+            not available.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Unit</span>
+            <Select
+              className="w-full"
+              value={unit}
+              aria-label="Dimension unit"
+              onChange={(event) => onUnitChange(event.target.value as DimensionUnit)}
+            >
+              {DIMENSION_UNITS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Length</span>
+            <TextInput
+              type="number"
+              min="0"
+              step="any"
+              inputMode="decimal"
+              value={length ?? ''}
+              onChange={(event) => onLengthChange(event.target.value)}
+              placeholder="e.g. 28"
+              aria-label="Length"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Width</span>
+            <TextInput
+              type="number"
+              min="0"
+              step="any"
+              inputMode="decimal"
+              value={width ?? ''}
+              onChange={(event) => onWidthChange(event.target.value)}
+              placeholder="e.g. 22"
+              aria-label="Width"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Height</span>
+            <TextInput
+              type="number"
+              min="0"
+              step="any"
+              inputMode="decimal"
+              value={height ?? ''}
+              onChange={(event) => onHeightChange(event.target.value)}
+              placeholder="e.g. 8"
+              aria-label="Height"
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

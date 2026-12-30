@@ -7,6 +7,7 @@ import type {
 } from '@/backend/features/catalog/catalog.types';
 import type { GstMaterialKey } from '@/common/gst/gst-material-mappings';
 import type { ImageAsset } from '@/common/media';
+import type { ProductDimensions, ProductKeyFeature } from '@/common/product-features';
 
 interface ApiEnvelope {
   success?: boolean;
@@ -26,6 +27,9 @@ export interface UpdateProductInput {
   compareAtPrice?: number | null;
   images?: string[];
   hoverImage?: string | null;
+  lifestyleImage?: string | null;
+  cutoutImage?: string | null;
+  pouchImage?: string | null;
   categories?: string[];
   collections?: string[];
   status?: ProductStatus;
@@ -35,7 +39,8 @@ export interface UpdateProductInput {
   primaryMaterial?: GstMaterialKey;
   color?: ProductColor | null;
   stockQuantity?: number;
-  keyFeatures?: string[];
+  keyFeatures?: ProductKeyFeature[];
+  dimensions?: ProductDimensions | null;
   specifications?: ProductSpecification[];
   whatsIncluded?: string[];
   deliveryInfo?: string;

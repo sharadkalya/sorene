@@ -237,11 +237,12 @@ describe('processMediaImage', () => {
 
   it('reuses deterministic variant keys across retries without duplicate assets', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    putStoredMock.mockResolvedValueOnce({
-      key: 'catalog/123e4567-e89b-12d3-a456-426614174000-320.webp',
-      url: 'https://cdn.example.com/catalog/123e4567-e89b-12d3-a456-426614174000-320.webp',
-    });
-    putStoredMock.mockRejectedValueOnce(new Error('storage failed'));
+    putStoredMock
+      .mockResolvedValueOnce({
+        key: 'catalog/123e4567-e89b-12d3-a456-426614174000-320.webp',
+        url: 'https://cdn.example.com/catalog/123e4567-e89b-12d3-a456-426614174000-320.webp',
+      })
+      .mockRejectedValueOnce(new Error('storage failed'));
     markFailedMock.mockResolvedValue(record({ status: 'failed' }));
 
     await processMediaImage(ORIGINAL_KEY);

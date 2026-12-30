@@ -47,6 +47,19 @@ Single-document collection holding site-wide configuration.
 `MONGODB_URI`, or a connection failure) by falling back to `DEFAULT_THEME` rather than failing
 the request.
 
+## StorefrontSettings
+
+File: `src/backend/integrations/database/models/StorefrontSettings.ts`
+Collection: `storefrontsettings`
+Repository: `src/backend/features/storefront/storefront.repository.ts`
+
+Single-document collection holding the editable storefront copy, labels, links, pouches and footer settings (`StorefrontSettings` in `src/types/storefront.ts`). Missing or partial data is merged over `defaultSettings` by `lib/storefront/settings.ts#withDefaults`, both on read and before saving. The admin save route (`PUT /api/admin/storefront`) validates the object with Zod, applies `withDefaults`, persists the single document and revalidates the storefront pages.
+
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `settings` | `StorefrontSettings` subdocument | required; full typed shape (heartColor, shop, labels, links, hint, daylight, pouches, wishlist, cart, menu, footer) |
+| `createdAt` / `updatedAt` | `Date` | from `timestamps: true` |
+
 ## Category
 
 File: `src/backend/integrations/database/models/Category.ts`
@@ -106,6 +119,9 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | `compareAtPrice` | `Number` | optional, default `null`, ≥0; used for "was" price display |
 | `images` | `[String]` | default `[]`, ≤12; public R2 URLs |
 | `hoverImage` | `String` | optional, default `null`, ≤1000; admin-selected hover image URL that must be one of `images`; on product cards, falls back to the second image when unset, and resolves to `null` when the product has fewer than two images |
+| `lifestyleImage` | `String` | optional, default `null`, ≤1000; admin-selected image URL that must be one of `images`; used by the storefront gallery to fill the whole frame instead of sitting on white |
+| `cutoutImage` | `String` | optional, default `null`, ≤1000; PNG or WebP upload with a transparent background; turns on the morning-to-evening light section on the product page |
+| `pouchImage` | `String` | optional, default `null`, ≤1000; pouch photo upload; when unset the storefront uses the closest pouch colour from storefront settings |
 | `categories` | `[ObjectId ref Category]` | default `[]`; many-to-many |
 | `collections` | `[ObjectId ref Collection]` | default `[]`; many-to-many |
 | `status` | `String` | enum `draft` / `published` / `out_of_stock` / `coming_soon` / `archived`, default `draft`; `draft` and `archived` are hidden from shoppers, and only `published` is purchasable; legacy `active` is read as `published` |
@@ -115,7 +131,8 @@ Storefront product. References `categories` and `collections` as many-to-many Ob
 | `primaryMaterial` | `String` | enum `artificial_leather` / `plastic_pvc` / `textile_polyester` / `cotton` / `jute` / `other` (see `src/common/gst/gst-material-mappings.ts`); new products default to `artificial_leather`, legacy products without a value read as `null` |
 | `color` | `{ name, hex }` | optional, default `null`; `name` is 1-60 chars, `hex` is `#rgb` or `#rrggbb`, normalized to lowercase `#rrggbb` |
 | `stockQuantity` | `Number` | default `0`, ≥0 integer; internal-only - never returned by storefront APIs |
-| `keyFeatures` | `[String]` | default `[]`, ≤20 entries, each ≤300 chars; optional product detail highlights |
+| `keyFeatures` | `[{ icon, title, info }]` | default `[]`, ≤20 entries; `title` ≤300 chars (required), `info` ≤500 chars (optional), `icon` is one of `ruler` / `key` / `laptop` / `strap` / `carry` / `pocket` / `closure` / `inside` / `material` / `cord` or `null`; rendered with the selected predefined icon on the product page |
+| `dimensions` | `{ unit, length, width, height }` | optional, default `null`; `unit` is `cm` / `mm` / `in` (default `cm`), each dimension must be a positive number |
 | `specifications` | `[{ label, value }]` | default `[]`, ≤30 entries; `label` ≤120 chars, `value` ≤500 chars |
 | `whatsIncluded` | `[String]` | default `[]`, ≤30 entries, each ≤300 chars; package contents |
 | `deliveryInfo` | `String` | optional, default `''`, ≤2000 chars; shown on the product detail page |

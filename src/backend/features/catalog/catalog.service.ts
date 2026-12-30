@@ -108,12 +108,20 @@ function requireProductSlugBase(name: string): string {
   return base;
 }
 
-function normalizeProductHoverImage(images: string[], hoverImage?: string | null): string | null {
-  if (!hoverImage) return null;
-  if (!images.includes(hoverImage)) {
-    throw new AppError('VALIDATION_ERROR', 'Hover image must be one of the product images.');
+function normalizeSelectedProductImage(
+  images: string[],
+  selected: string | null | undefined,
+  label: string,
+): string | null {
+  if (!selected) return null;
+  if (!images.includes(selected)) {
+    throw new AppError('VALIDATION_ERROR', `${label} must be one of the product images.`);
   }
-  return hoverImage;
+  return selected;
+}
+
+function normalizeProductHoverImage(images: string[], hoverImage?: string | null): string | null {
+  return normalizeSelectedProductImage(images, hoverImage, 'Hover image');
 }
 
 function normalizeProductColor(color: ProductColor): ProductColor {
@@ -272,6 +280,11 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
   await assertValidReferences(data.categories, data.collections);
   const relatedProducts = await assertValidRelatedProducts(data.relatedProducts);
   const hoverImage = normalizeProductHoverImage(data.images, data.hoverImage);
+  const lifestyleImage = normalizeSelectedProductImage(
+    data.images,
+    data.lifestyleImage,
+    'Lifestyle photo',
+  );
 
   const slug = await ensureUniqueProductSlug(requireProductSlugBase(data.name));
   return repo.createProduct({
@@ -282,6 +295,9 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
     compareAtPrice: data.compareAtPrice ?? null,
     images: data.images,
     hoverImage,
+    lifestyleImage,
+    cutoutImage: data.cutoutImage ?? null,
+    pouchImage: data.pouchImage ?? null,
     categories: data.categories,
     collections: data.collections,
     status: data.status,
@@ -292,6 +308,7 @@ export async function createProduct(input: unknown): Promise<AdminProductRecord>
     color: data.color ? normalizeProductColor(data.color) : null,
     stockQuantity: data.stockQuantity ?? 0,
     keyFeatures: data.keyFeatures,
+    dimensions: data.dimensions ?? null,
     specifications: data.specifications,
     whatsIncluded: data.whatsIncluded,
     deliveryInfo: data.deliveryInfo,
@@ -357,6 +374,21 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
   ) {
     patch.hoverImage = null;
   }
+  if (data.lifestyleImage !== undefined) {
+    patch.lifestyleImage = normalizeSelectedProductImage(
+      data.images ?? existing.images,
+      data.lifestyleImage,
+      'Lifestyle photo',
+    );
+  } else if (
+    data.images !== undefined &&
+    existing.lifestyleImage &&
+    !data.images.includes(existing.lifestyleImage)
+  ) {
+    patch.lifestyleImage = null;
+  }
+  if (data.cutoutImage !== undefined) patch.cutoutImage = data.cutoutImage;
+  if (data.pouchImage !== undefined) patch.pouchImage = data.pouchImage;
   if (data.categories !== undefined) patch.categories = data.categories;
   if (data.collections !== undefined) patch.collections = data.collections;
   if (data.status !== undefined) patch.status = data.status;
@@ -369,6 +401,7 @@ export async function updateProduct(id: string, input: unknown): Promise<AdminPr
   }
   if (data.stockQuantity !== undefined) patch.stockQuantity = data.stockQuantity;
   if (data.keyFeatures !== undefined) patch.keyFeatures = data.keyFeatures;
+  if (data.dimensions !== undefined) patch.dimensions = data.dimensions;
   if (data.specifications !== undefined) patch.specifications = data.specifications;
   if (data.whatsIncluded !== undefined) patch.whatsIncluded = data.whatsIncluded;
   if (data.deliveryInfo !== undefined) patch.deliveryInfo = data.deliveryInfo;

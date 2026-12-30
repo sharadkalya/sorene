@@ -1,5 +1,6 @@
 import type { GstMaterialKey } from '@/common/gst/gst-material-mappings';
 import type { ImageAsset } from '@/common/media';
+import type { ProductDimensions, ProductKeyFeature } from '@/common/product-features';
 import type { ProductStatus } from '@/common/product-status';
 
 /** Shared response contracts for the catalog feature (categories, collections, products). */
@@ -53,6 +54,9 @@ export interface ProductRecord {
   images: string[];
   imageAssets?: ImageAsset[];
   hoverImage: string | null;
+  lifestyleImage?: string | null;
+  cutoutImage?: string | null;
+  pouchImage?: string | null;
   categories: CategoryRecord[];
   collections: CollectionRecord[];
   status: ProductStatus;
@@ -61,7 +65,8 @@ export interface ProductRecord {
   manufacturingInfo: string;
   primaryMaterial: GstMaterialKey | null;
   color: ProductColor | null;
-  keyFeatures: string[];
+  keyFeatures: ProductKeyFeature[];
+  dimensions?: ProductDimensions | null;
   specifications: ProductSpecification[];
   whatsIncluded: string[];
   deliveryInfo: string;

@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: '/admin/orders', label: 'Orders' },
   { href: '/admin/catalog/categories', label: 'Categories' },
   { href: '/admin/catalog/collections', label: 'Collections' },
+  { href: '/admin/storefront', label: 'Storefront' },
   { href: '/admin/blog', label: 'Blog' },
   { href: '/admin/subscribers', label: 'Subscribers & Waitlist' },
   { href: '/admin/maintenance', label: 'Maintenance' },

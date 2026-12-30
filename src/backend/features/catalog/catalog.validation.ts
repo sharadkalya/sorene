@@ -6,6 +6,11 @@ import {
   GST_RATE_MIN_PERCENT,
   HSN_CODE_PATTERN,
 } from '@/common/gst/gst-material-mappings';
+import {
+  DEFAULT_DIMENSION_UNIT,
+  DIMENSION_UNIT_VALUES,
+  KEY_FEATURE_ICON_KEYS,
+} from '@/common/product-features';
 import { PRODUCT_STATUSES } from '@/common/product-status';
 import {
   STOREFRONT_PRICE_FILTER_MAX,
@@ -57,6 +62,14 @@ const productCompareAtPriceField = z.coerce
   .nullable();
 const productImagesField = z.array(imageUrl).max(12, 'A product can have at most 12 images');
 const productHoverImageField = imageUrl.nullable();
+const productLifestyleImageField = imageUrl.nullable();
+const productCutoutImageField = imageUrl
+  .refine(
+    (value) => /\.(png|webp)(?:$|[?#])/i.test(value),
+    'Transparent background photo must be a PNG or WebP image',
+  )
+  .nullable();
+const productPouchImageField = imageUrl.nullable();
 const productCategoriesField = z.array(z.string().min(1)).max(30, 'Too many categories');
 const productCollectionsField = z.array(z.string().min(1)).max(30, 'Too many collections');
 const productStatusField = z.enum(PRODUCT_STATUSES);
@@ -88,13 +101,38 @@ const productColorField = z
   .nullable();
 const productKeyFeaturesField = z
   .array(
-    z
-      .string()
-      .trim()
-      .min(1, 'Key feature cannot be empty')
-      .max(300, 'Key feature cannot exceed 300 characters'),
+    z.object({
+      icon: z.enum(KEY_FEATURE_ICON_KEYS).nullable().default(null),
+      title: z
+        .string()
+        .trim()
+        .min(1, 'Key feature title is required')
+        .max(300, 'Key feature title cannot exceed 300 characters'),
+      info: z
+        .string()
+        .trim()
+        .max(500, 'Key feature info cannot exceed 500 characters')
+        .default(''),
+    }),
   )
   .max(20, 'A product can have at most 20 key features');
+const productDimensionsField = z
+  .object({
+    unit: z.enum(DIMENSION_UNIT_VALUES).default(DEFAULT_DIMENSION_UNIT),
+    length: z.coerce
+      .number()
+      .finite('Length must be a number')
+      .positive('Length must be greater than 0'),
+    width: z.coerce
+      .number()
+      .finite('Width must be a number')
+      .positive('Width must be greater than 0'),
+    height: z.coerce
+      .number()
+      .finite('Height must be a number')
+      .positive('Height must be greater than 0'),
+  })
+  .nullable();
 const productSpecificationsField = z
   .array(
     z.object({
@@ -204,6 +242,9 @@ export const productCreateSchema = z
     compareAtPrice: productCompareAtPriceField.optional(),
     images: productImagesField.default([]),
     hoverImage: productHoverImageField.optional(),
+    lifestyleImage: productLifestyleImageField.optional(),
+    cutoutImage: productCutoutImageField.optional(),
+    pouchImage: productPouchImageField.optional(),
     categories: productCategoriesField.default([]),
     collections: productCollectionsField.default([]),
     status: productStatusField.default('draft'),
@@ -214,6 +255,7 @@ export const productCreateSchema = z
     color: productColorField.optional(),
     stockQuantity: productStockQuantityField.default(0),
     keyFeatures: productKeyFeaturesField.default([]),
+    dimensions: productDimensionsField.default(null),
     specifications: productSpecificationsField.default([]),
     whatsIncluded: productWhatsIncludedField.default([]),
     deliveryInfo: productDeliveryInfoField.default(''),
@@ -251,6 +293,9 @@ export const productUpdateSchema = z.object({
   compareAtPrice: productCompareAtPriceField.optional(),
   images: productImagesField.optional(),
   hoverImage: productHoverImageField.optional(),
+  lifestyleImage: productLifestyleImageField.optional(),
+  cutoutImage: productCutoutImageField.optional(),
+  pouchImage: productPouchImageField.optional(),
   categories: productCategoriesField.optional(),
   collections: productCollectionsField.optional(),
   status: productStatusField.optional(),
@@ -261,6 +306,7 @@ export const productUpdateSchema = z.object({
   color: productColorField.optional(),
   stockQuantity: productStockQuantityField.optional(),
   keyFeatures: productKeyFeaturesField.optional(),
+  dimensions: productDimensionsField.optional(),
   specifications: productSpecificationsField.optional(),
   whatsIncluded: productWhatsIncludedField.optional(),
   deliveryInfo: productDeliveryInfoField.optional(),

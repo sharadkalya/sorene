@@ -6,6 +6,12 @@ import {
   HSN_CODE_PATTERN,
   type GstMaterialKey,
 } from '@/common/gst/gst-material-mappings';
+import {
+  DIMENSION_UNIT_VALUES,
+  KEY_FEATURE_ICON_KEYS,
+  type DimensionUnit,
+  type KeyFeatureIconKey,
+} from '@/common/product-features';
 import { PRODUCT_STATUSES, type ProductStatus } from '@/common/product-status';
 
 export type { ProductStatus };
@@ -18,6 +24,19 @@ export interface IProductColor {
 export interface IProductSpecification {
   label: string;
   value: string;
+}
+
+export interface IProductKeyFeature {
+  icon?: KeyFeatureIconKey | null;
+  title: string;
+  info: string;
+}
+
+export interface IProductDimensions {
+  unit: DimensionUnit;
+  length: number;
+  width: number;
+  height: number;
 }
 
 export interface IProductFaq {
@@ -33,6 +52,9 @@ export interface IProduct {
   compareAtPrice?: number | null;
   images: string[];
   hoverImage?: string | null;
+  lifestyleImage?: string | null;
+  cutoutImage?: string | null;
+  pouchImage?: string | null;
   categories: Types.ObjectId[];
   collections: Types.ObjectId[];
   status: ProductStatus;
@@ -42,7 +64,8 @@ export interface IProduct {
   primaryMaterial?: GstMaterialKey | null;
   color?: IProductColor | null;
   stockQuantity?: number;
-  keyFeatures?: string[];
+  keyFeatures?: IProductKeyFeature[];
+  dimensions?: IProductDimensions | null;
   specifications?: IProductSpecification[];
   whatsIncluded?: string[];
   deliveryInfo?: string;
@@ -79,6 +102,25 @@ const ProductFaqSchema = new Schema<IProductFaq>(
   {
     question: { type: String, required: true, trim: true, maxlength: 300 },
     answer: { type: String, required: true, trim: true, maxlength: 2000 },
+  },
+  { _id: false },
+);
+
+const ProductKeyFeatureSchema = new Schema<IProductKeyFeature>(
+  {
+    icon: { type: String, enum: [...KEY_FEATURE_ICON_KEYS], default: null },
+    title: { type: String, required: true, trim: true, maxlength: 300 },
+    info: { type: String, trim: true, default: '', maxlength: 500 },
+  },
+  { _id: false },
+);
+
+const ProductDimensionsSchema = new Schema<IProductDimensions>(
+  {
+    unit: { type: String, enum: [...DIMENSION_UNIT_VALUES], default: 'cm', required: true },
+    length: { type: Number, required: true, min: 0 },
+    width: { type: Number, required: true, min: 0 },
+    height: { type: Number, required: true, min: 0 },
   },
   { _id: false },
 );
@@ -122,6 +164,24 @@ const ProductSchema = new mongoose.Schema<IProduct>(
       trim: true,
       default: null,
       maxlength: [1000, 'Hover image URL is too long'],
+    },
+    lifestyleImage: {
+      type: String,
+      trim: true,
+      default: null,
+      maxlength: [1000, 'Lifestyle image URL is too long'],
+    },
+    cutoutImage: {
+      type: String,
+      trim: true,
+      default: null,
+      maxlength: [1000, 'Cutout image URL is too long'],
+    },
+    pouchImage: {
+      type: String,
+      trim: true,
+      default: null,
+      maxlength: [1000, 'Pouch image URL is too long'],
     },
     categories: {
       type: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
@@ -171,8 +231,12 @@ const ProductSchema = new mongoose.Schema<IProduct>(
       },
     },
     keyFeatures: {
-      type: [String],
+      type: [ProductKeyFeatureSchema],
       default: [],
+    },
+    dimensions: {
+      type: ProductDimensionsSchema,
+      default: null,
     },
     specifications: {
       type: [ProductSpecificationSchema],

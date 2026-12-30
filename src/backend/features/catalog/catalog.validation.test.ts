@@ -180,6 +180,32 @@ describe('catalog validation', () => {
     expect(productUpdateSchema.safeParse({ hoverImage: '' }).success).toBe(false);
   });
 
+  it('accepts optional lifestyle, transparent background and pouch photos', () => {
+    const result = productUpdateSchema.safeParse({
+      lifestyleImage: 'https://example.com/1.jpg',
+      cutoutImage: 'https://example.com/cutout.png',
+      pouchImage: 'https://example.com/pouch.webp',
+    });
+    expect(result.success).toBe(true);
+
+    expect(
+      productUpdateSchema.safeParse({
+        lifestyleImage: null,
+        cutoutImage: null,
+        pouchImage: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('requires the transparent background photo to be PNG or WebP', () => {
+    expect(
+      productUpdateSchema.safeParse({ cutoutImage: 'https://example.com/cutout.jpg' }).success,
+    ).toBe(false);
+    expect(
+      productUpdateSchema.safeParse({ cutoutImage: 'https://example.com/cutout.webp' }).success,
+    ).toBe(true);
+  });
+
   it('rejects an invalid color hex or missing color name', () => {
     const badHex = productCreateSchema.safeParse({
       name: 'Bag',
@@ -286,7 +312,7 @@ describe('catalog validation', () => {
   it('accepts richer product information', () => {
     const result = productCreateSchema.safeParse({
       name: 'Bag',
-      keyFeatures: ['Structured silhouette'],
+      keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
       specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
       whatsIncluded: ['Dust bag'],
       deliveryInfo: 'Ships in 3 days',
@@ -299,6 +325,82 @@ describe('catalog validation', () => {
       relatedProducts: ['507f1f77bcf86cd799439011'],
     });
     expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.keyFeatures).toEqual([
+        { icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' },
+      ]);
+    }
+  });
+
+  it('accepts key feature icon, title and info and rejects invalid input', () => {
+    const parsed = productUpdateSchema.safeParse({
+      keyFeatures: [
+        { title: 'Flap closure' },
+        { icon: 'key', title: 'Key latch', info: 'Easy to find' },
+      ],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.keyFeatures).toEqual([
+        { icon: null, title: 'Flap closure', info: '' },
+        { icon: 'key', title: 'Key latch', info: 'Easy to find' },
+      ]);
+    }
+
+    expect(
+      productUpdateSchema.safeParse({
+        keyFeatures: [{ icon: 'unknown', title: 'Key latch', info: '' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      productUpdateSchema.safeParse({
+        keyFeatures: [{ icon: 'key', title: ' ', info: '' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts structured dimensions and validates unit and positive numbers', () => {
+    const parsed = productCreateSchema.safeParse({
+      name: 'Bag',
+      dimensions: { unit: 'mm', length: 280, width: 220, height: 80 },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.dimensions).toEqual({
+        unit: 'mm',
+        length: 280,
+        width: 220,
+        height: 80,
+      });
+    }
+
+    const defaultUnit = productCreateSchema.safeParse({
+      name: 'Bag',
+      dimensions: { length: 28, width: 22, height: 8 },
+    });
+    expect(defaultUnit.success).toBe(true);
+    if (defaultUnit.success) {
+      expect(defaultUnit.data.dimensions?.unit).toBe('cm');
+    }
+
+    expect(
+      productCreateSchema.safeParse({
+        name: 'Bag',
+        dimensions: { unit: 'km', length: 28, width: 22, height: 8 },
+      }).success,
+    ).toBe(false);
+    expect(
+      productCreateSchema.safeParse({
+        name: 'Bag',
+        dimensions: { unit: 'cm', length: 0, width: 22, height: 8 },
+      }).success,
+    ).toBe(false);
+    expect(
+      productCreateSchema.safeParse({
+        name: 'Bag',
+        dimensions: { unit: 'cm', length: 'abc', width: 22, height: 8 },
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects enabled return or exchange policies without a period', () => {

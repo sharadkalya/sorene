@@ -338,6 +338,51 @@ describe('ProductEditor', () => {
     );
   });
 
+  it('loads and saves lifestyle, transparent background and pouch photos', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({
+      images: ['https://example.com/one.jpg', 'https://example.com/two.png'],
+      cutoutImage: 'https://example.com/cutout.png',
+      pouchImage: 'https://example.com/pouch.webp',
+    });
+
+    expect(screen.getByRole('heading', { name: 'Lifestyle photo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Photo with transparent background' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Pouch photo' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Lifestyle photo 2' }));
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        lifestyleImage: 'https://example.com/two.png',
+        cutoutImage: 'https://example.com/cutout.png',
+        pouchImage: 'https://example.com/pouch.webp',
+      }),
+    );
+  });
+
+  it('clears the lifestyle photo when that image is removed', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({
+      images: ['https://example.com/one.jpg', 'https://example.com/two.jpg'],
+      lifestyleImage: 'https://example.com/two.jpg',
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove image' })[1]);
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ lifestyleImage: null }),
+    );
+  });
+
   it('saves a named color from the picker or direct hex code', async () => {
     mocks.updateProduct.mockResolvedValue(product);
     renderEditor();
@@ -364,7 +409,7 @@ describe('ProductEditor', () => {
     mocks.updateProduct.mockResolvedValue(product);
     renderEditor(
       {
-        keyFeatures: ['Structured silhouette'],
+        keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
         specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
         whatsIncluded: ['Dust bag'],
         deliveryInfo: 'Ships in 3 days',
@@ -379,16 +424,22 @@ describe('ProductEditor', () => {
       [product, relatedProduct],
     );
 
-    expect((screen.getByLabelText('Key feature 1') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText('Key feature 1 title') as HTMLInputElement).value).toBe(
       'Structured silhouette',
+    );
+    expect((screen.getByLabelText('Key feature 1 info') as HTMLInputElement).value).toBe(
+      'Holds its shape',
     );
     expect((screen.getByLabelText('Specification label 1') as HTMLInputElement).value).toBe(
       'Dimensions',
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Add key feature' }));
-    fireEvent.change(screen.getByLabelText('Key feature 2'), {
+    fireEvent.change(screen.getByLabelText('Key feature 2 title'), {
       target: { value: 'Hand-stitched edges' },
+    });
+    fireEvent.change(screen.getByLabelText('Key feature 2 info'), {
+      target: { value: 'Sewn by hand' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Remove included item 1' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'The Sling Bag' }));
@@ -406,7 +457,10 @@ describe('ProductEditor', () => {
     expect(mocks.updateProduct).toHaveBeenCalledWith(
       'p1',
       expect.objectContaining({
-        keyFeatures: ['Structured silhouette', 'Hand-stitched edges'],
+        keyFeatures: [
+          { icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' },
+          { icon: null, title: 'Hand-stitched edges', info: 'Sewn by hand' },
+        ],
         specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
         whatsIncluded: [],
         deliveryInfo: 'Delivery updated',
@@ -419,6 +473,86 @@ describe('ProductEditor', () => {
         relatedProducts: ['p2'],
       }),
     );
+  });
+
+  it('selects a key feature icon from the modal and shows the preview', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    renderEditor({
+      keyFeatures: [{ icon: null, title: 'Key latch', info: 'Easy to find' }],
+    });
+
+    const preview = screen.getByLabelText('Selected icon preview');
+    expect(preview.querySelector('svg')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select icon' }));
+    expect(screen.getByRole('dialog', { name: 'Select icon' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Select Key or latch icon' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select Key or latch icon' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Select icon' })).toBeNull();
+    expect(preview.querySelector('svg')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Change icon' })).toBeTruthy();
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        keyFeatures: [{ icon: 'key', title: 'Key latch', info: 'Easy to find' }],
+      }),
+    );
+  });
+
+  it('loads and saves structured dimensions with centimetres as the default unit', async () => {
+    mocks.updateProduct.mockResolvedValue(product);
+    const view = renderEditor({
+      dimensions: { unit: 'mm', length: 280, width: 220, height: 80 },
+    });
+
+    expect((screen.getByLabelText('Dimension unit') as HTMLSelectElement).value).toBe('mm');
+    expect((screen.getByLabelText('Length') as HTMLInputElement).value).toBe('280');
+    expect((screen.getByLabelText('Width') as HTMLInputElement).value).toBe('220');
+    expect((screen.getByLabelText('Height') as HTMLInputElement).value).toBe('80');
+
+    fireEvent.change(screen.getByLabelText('Dimension unit'), { target: { value: 'cm' } });
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '22' } });
+    fireEvent.change(screen.getByLabelText('Height'), { target: { value: '8' } });
+
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => expect(mocks.updateProduct).toHaveBeenCalledTimes(1));
+    expect(mocks.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({
+        dimensions: { unit: 'cm', length: 280, width: 22, height: 8 },
+      }),
+    );
+
+    view.unmount();
+    renderEditor();
+    expect((screen.getByLabelText('Dimension unit') as HTMLSelectElement).value).toBe('cm');
+  });
+
+  it('validates incomplete or non-positive dimensions', async () => {
+    renderEditor();
+
+    fireEvent.change(screen.getByLabelText('Length'), { target: { value: '28' } });
+    const saveButtons = screen.getAllByRole('button', { name: 'Save changes' });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+    expect(
+      await screen.findByText('Enter length, width and height, or leave all dimensions empty.'),
+    ).toBeTruthy();
+    expect(mocks.updateProduct).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '22' } });
+    fireEvent.change(screen.getByLabelText('Height'), { target: { value: '0' } });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+    expect(await screen.findByText('Dimensions must be positive numbers.')).toBeTruthy();
+    expect(mocks.updateProduct).not.toHaveBeenCalled();
   });
 
   it('validates the return period when returns are enabled', async () => {

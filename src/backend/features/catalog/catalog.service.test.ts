@@ -326,7 +326,8 @@ describe('createProduct', () => {
 
     await createProduct({
       name: 'The Arch Bag',
-      keyFeatures: ['Structured silhouette'],
+      keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
+      dimensions: { unit: 'cm', length: 28, width: 22, height: 8 },
       specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
       whatsIncluded: ['Dust bag'],
       deliveryInfo: 'Ships in 3 days',
@@ -337,7 +338,8 @@ describe('createProduct', () => {
 
     expect(repo.createProduct).toHaveBeenCalledWith(
       expect.objectContaining({
-        keyFeatures: ['Structured silhouette'],
+        keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
+        dimensions: { unit: 'cm', length: 28, width: 22, height: 8 },
         specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
         whatsIncluded: ['Dust bag'],
         deliveryInfo: 'Ships in 3 days',
@@ -346,6 +348,41 @@ describe('createProduct', () => {
         relatedProducts: ['p2'],
       }),
     );
+  });
+
+  it('persists lifestyle, cutout and pouch photos on create', async () => {
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+    vi.mocked(repo.createProduct).mockResolvedValue(productRecord);
+
+    await createProduct({
+      name: 'The Arch Bag',
+      images: ['https://example.com/1.jpg'],
+      lifestyleImage: 'https://example.com/1.jpg',
+      cutoutImage: 'https://example.com/cutout.png',
+      pouchImage: 'https://example.com/pouch.webp',
+    });
+
+    expect(repo.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lifestyleImage: 'https://example.com/1.jpg',
+        cutoutImage: 'https://example.com/cutout.png',
+        pouchImage: 'https://example.com/pouch.webp',
+      }),
+    );
+  });
+
+  it('rejects a lifestyle photo that is not one of the product images', async () => {
+    vi.mocked(repo.productSlugExists).mockResolvedValue(false);
+
+    await expect(
+      createProduct({
+        name: 'The Arch Bag',
+        images: ['https://example.com/1.jpg'],
+        lifestyleImage: 'https://example.com/other.jpg',
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    expect(repo.createProduct).not.toHaveBeenCalled();
   });
 
   it('rejects related products that do not exist', async () => {
@@ -471,13 +508,60 @@ describe('updateProduct', () => {
     expect(repo.updateProduct).toHaveBeenCalledWith('p1', expect.objectContaining({ hoverImage: null }));
   });
 
+  it('updates and clears lifestyle, cutout and pouch photos', async () => {
+    const images = ['https://example.com/1.jpg', 'https://example.com/2.jpg'];
+    vi.mocked(repo.getProductById).mockResolvedValue({
+      ...productRecord,
+      images,
+      lifestyleImage: 'https://example.com/1.jpg',
+    });
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', {
+      lifestyleImage: 'https://example.com/2.jpg',
+      cutoutImage: 'https://example.com/cutout.png',
+      pouchImage: 'https://example.com/pouch.webp',
+    });
+    expect(repo.updateProduct).toHaveBeenLastCalledWith(
+      'p1',
+      expect.objectContaining({
+        lifestyleImage: 'https://example.com/2.jpg',
+        cutoutImage: 'https://example.com/cutout.png',
+        pouchImage: 'https://example.com/pouch.webp',
+      }),
+    );
+
+    await updateProduct('p1', { cutoutImage: null, pouchImage: null });
+    expect(repo.updateProduct).toHaveBeenLastCalledWith(
+      'p1',
+      expect.objectContaining({ cutoutImage: null, pouchImage: null }),
+    );
+  });
+
+  it('clears a stale lifestyle photo when its image is removed', async () => {
+    vi.mocked(repo.getProductById).mockResolvedValue({
+      ...productRecord,
+      images: ['https://example.com/1.jpg', 'https://example.com/2.jpg'],
+      lifestyleImage: 'https://example.com/2.jpg',
+    });
+    vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
+
+    await updateProduct('p1', { images: ['https://example.com/1.jpg'] });
+
+    expect(repo.updateProduct).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ lifestyleImage: null }),
+    );
+  });
+
   it('persists richer product information and policy fields on update', async () => {
     vi.mocked(repo.getProductById).mockResolvedValue(productRecord);
     vi.mocked(repo.findExistingProductIds).mockResolvedValue(['p2']);
     vi.mocked(repo.updateProduct).mockResolvedValue(productRecord);
 
     await updateProduct('p1', {
-      keyFeatures: ['Structured silhouette'],
+      keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
+      dimensions: { unit: 'mm', length: 280, width: 220, height: 80 },
       specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
       whatsIncluded: ['Dust bag'],
       deliveryInfo: 'Ships in 3 days',
@@ -493,7 +577,8 @@ describe('updateProduct', () => {
     expect(repo.updateProduct).toHaveBeenCalledWith(
       'p1',
       expect.objectContaining({
-        keyFeatures: ['Structured silhouette'],
+        keyFeatures: [{ icon: 'material', title: 'Structured silhouette', info: 'Holds its shape' }],
+        dimensions: { unit: 'mm', length: 280, width: 220, height: 80 },
         specifications: [{ label: 'Dimensions', value: '30 x 20 cm' }],
         whatsIncluded: ['Dust bag'],
         deliveryInfo: 'Ships in 3 days',

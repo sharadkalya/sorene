@@ -32,6 +32,10 @@ vi.mock('@/backend/integrations/database/models/MediaImage', () => ({
   default: { find: vi.fn() },
 }));
 
+vi.mock('@/backend/integrations/database/models/StorefrontSettings', () => ({
+  default: { find: vi.fn() },
+}));
+
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import BlogPostModel from '@/backend/integrations/database/models/BlogPost';
 import CategoryModel from '@/backend/integrations/database/models/Category';
@@ -40,6 +44,7 @@ import CustomerModel from '@/backend/integrations/database/models/Customer';
 import MediaImageModel from '@/backend/integrations/database/models/MediaImage';
 import OrderModel from '@/backend/integrations/database/models/Order';
 import ProductModel from '@/backend/integrations/database/models/Product';
+import StorefrontSettingsModel from '@/backend/integrations/database/models/StorefrontSettings';
 import { listReferencedImageUrls } from './maintenance.repository';
 
 function mockQuery(docs: unknown[]) {
@@ -59,6 +64,7 @@ beforeEach(() => {
   vi.mocked(CustomerModel.find).mockReturnValue(mockQuery([]));
   vi.mocked(OrderModel.find).mockReturnValue(mockQuery([]));
   vi.mocked(MediaImageModel.find).mockReturnValue(mockQuery([]));
+  vi.mocked(StorefrontSettingsModel.find).mockReturnValue(mockQuery([]));
 });
 
 describe('listReferencedImageUrls', () => {
@@ -125,6 +131,41 @@ describe('listReferencedImageUrls', () => {
         'https://cdn.example.com/catalog/original.jpg',
         'https://cdn.example.com/catalog/original-320.webp',
         'https://cdn.example.com/catalog/original-640.webp',
+      ]),
+    );
+  });
+
+  it('keeps standalone product photos and storefront settings photos referenced', async () => {
+    vi.mocked(ProductModel.find).mockReturnValue(
+      mockQuery([
+        {
+          images: ['https://cdn.example.com/catalog/a.jpg'],
+          lifestyleImage: 'https://cdn.example.com/catalog/lifestyle.jpg',
+          cutoutImage: 'https://cdn.example.com/catalog/cutout.png',
+          pouchImage: 'https://cdn.example.com/catalog/pouch.webp',
+        },
+      ]),
+    );
+    vi.mocked(StorefrontSettingsModel.find).mockReturnValue(
+      mockQuery([
+        {
+          settings: {
+            shop: { feature: { imageUrl: 'https://cdn.example.com/feature.jpg' } },
+            pouches: [{ imageUrl: 'https://cdn.example.com/pouches/olive.webp' }],
+          },
+        },
+      ]),
+    );
+
+    const urls = await listReferencedImageUrls();
+
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        'https://cdn.example.com/catalog/lifestyle.jpg',
+        'https://cdn.example.com/catalog/cutout.png',
+        'https://cdn.example.com/catalog/pouch.webp',
+        'https://cdn.example.com/feature.jpg',
+        'https://cdn.example.com/pouches/olive.webp',
       ]),
     );
   });
