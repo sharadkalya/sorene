@@ -23,7 +23,12 @@ vi.mock('@/backend/features/media/media.repository', () => ({
 import { getMongoConnection } from '@/backend/integrations/database/connection';
 import ProductModel from '@/backend/integrations/database/models/Product';
 import { listMediaAssetsByUrls } from '@/backend/features/media/media.repository';
-import { getAdminProductById, getProductById, listProducts } from './catalog.repository';
+import {
+  getAdminProductById,
+  getProductById,
+  listProductPageCandidates,
+  listProducts,
+} from './catalog.repository';
 
 const getMongoConnectionMock = vi.mocked(getMongoConnection);
 const findByIdMock = vi.mocked(ProductModel.findById);
@@ -191,6 +196,29 @@ describe('catalog.repository products', () => {
     await listProducts({ statuses: ['published'], featured: true, sort: 'featured' });
 
     expect(findMock).toHaveBeenCalledWith({ status: { $in: ['published'] }, featured: true });
+  });
+
+  it('queries product page candidates in one lean targeted lookup', async () => {
+    const select = vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue([]) });
+    findMock.mockReturnValue({ select } as never);
+
+    await listProductPageCandidates({
+      name: 'The Arch Bag (Small)',
+      relatedIds: ['p2', 'p3'],
+    });
+
+    expect(findMock).toHaveBeenCalledWith({
+      status: { $in: expect.arrayContaining(['published', 'out_of_stock', 'coming_soon']) },
+      $or: [
+        { name: { $regex: '^\\s*The Arch Bag \\(Small\\)\\s*$', $options: 'i' } },
+        { featured: true },
+        { _id: { $in: ['p2', 'p3'] } },
+      ],
+    });
+    expect(select).toHaveBeenCalledWith(
+      '_id name slug price compareAtPrice images hoverImage status featured color',
+    );
+    expect(listMediaAssetsByUrlsMock).not.toHaveBeenCalled();
   });
 
   it('leaves relevance results in natural order without sorting', async () => {

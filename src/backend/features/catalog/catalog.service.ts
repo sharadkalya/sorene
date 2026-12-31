@@ -522,6 +522,39 @@ export async function getStorefrontProductBySlug(slug: string): Promise<ProductR
   return product;
 }
 
+export interface StorefrontProductPageData {
+  product: ProductRecord;
+  colours: ProductRecord[];
+  related: ProductRecord[];
+  favourites: ProductRecord[];
+}
+
+/** Loads one product plus only the candidate products needed to build its page. */
+export async function getStorefrontProductPage(slug: string): Promise<StorefrontProductPageData | null> {
+  const product = await repo.findProductBySlug(slug);
+  if (!product || !isProductVisible(product.status)) return null;
+
+  const relatedIds = (product.relatedProducts ?? []).filter((id) => id !== product.id);
+  const candidates = await repo.listProductPageCandidates({ name: product.name, relatedIds });
+  const same = (p: ProductRecord) => p.name.trim().toLowerCase() === product.name.trim().toLowerCase();
+  const byId = new Map(candidates.map((p) => [p.id, p]));
+  const related = relatedIds.flatMap((id) => {
+    const match = byId.get(id);
+    return match && !same(match) ? [match] : [];
+  });
+  const shown = new Set([product.id, ...related.map((p) => p.id)]);
+  const colours = candidates.filter(same);
+  const favourites = candidates.filter((p) => p.featured && !shown.has(p.id) && !same(p)).slice(0, 4);
+
+  const hydrated = await repo.attachProductImageAssets([product, ...related, ...favourites]);
+  return {
+    product: hydrated[0],
+    colours,
+    related: hydrated.slice(1, 1 + related.length),
+    favourites: hydrated.slice(1 + related.length),
+  };
+}
+
 export async function getRelatedProducts(
   product: ProductRecord,
   limit?: number,

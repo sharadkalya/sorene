@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { requireAdminApi } from '@/backend/auth/requireAdmin';
+import { revalidateSettingsCache } from '@/backend/cache';
 import { jsonError } from '@/backend/http';
 import { updateStorefrontSettings } from '@/backend/features/storefront/storefront.service';
 
@@ -14,6 +15,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body: unknown = await request.json().catch(() => null);
     const settings = await updateStorefrontSettings(body);
+    revalidateSettingsCache();
     revalidateStorefrontPages();
     return NextResponse.json({ success: true, settings });
   } catch (error) {

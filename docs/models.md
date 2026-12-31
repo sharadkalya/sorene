@@ -53,7 +53,7 @@ File: `src/backend/integrations/database/models/StorefrontSettings.ts`
 Collection: `storefrontsettings`
 Repository: `src/backend/features/storefront/storefront.repository.ts`
 
-Single-document collection holding the editable storefront copy, labels, links, pouches and footer settings (`StorefrontSettings` in `src/types/storefront.ts`). Missing or partial data is merged over `defaultSettings` by `lib/storefront/settings.ts#withDefaults`, both on read and before saving. The admin save route (`PUT /api/admin/storefront`) validates the object with Zod, applies `withDefaults`, persists the single document and revalidates the storefront pages.
+Single-document collection holding the editable storefront copy, labels, links, pouches and footer settings (`StorefrontSettings` in `src/types/storefront.ts`). Missing or partial data is merged over `defaultSettings` by `lib/storefront/settings.ts#withDefaults`, both on read and before saving. The admin save route (`PUT /api/admin/storefront`) validates the object with Zod, applies `withDefaults`, persists the single document, expires the `storefront-settings` cache tag and revalidates the storefront pages.
 
 | Field | Type | Constraints |
 | --- | --- | --- |

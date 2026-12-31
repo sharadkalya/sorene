@@ -1,8 +1,14 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import type { Product, StorefrontSettings, Taxon } from "@/types/storefront";
+import {
+  STOREFRONT_CATALOG_TAG,
+  STOREFRONT_SETTINGS_TAG,
+} from "@/backend/cache";
 import {
   getStorefrontCategories,
   getStorefrontCollections,
+  getStorefrontProductPage,
   getStorefrontProducts,
 } from "@/backend/features/catalog/catalog.service";
 import type { ProductRecord } from "@/backend/features/catalog/catalog.types";
@@ -89,25 +95,43 @@ async function loadSavedSettings(): Promise<unknown | null> {
   return getSavedStorefrontSettings();
 }
 
-/** Ids of related products, in the order chosen in admin. */
-const relatedIds = (p: Product) => p.relatedProducts || [];
+const loadCachedSettings = unstable_cache(
+  async (): Promise<StorefrontSettings> => withDefaults(await loadSavedSettings()),
+  ["storefront-settings"],
+  { tags: [STOREFRONT_SETTINGS_TAG] },
+);
 
-export const getSettings = cache(async (): Promise<StorefrontSettings> => withDefaults(await loadSavedSettings()));
-export const getProducts = cache(async () => (await loadProducts()).filter(isVisible));
-export const getCollections = cache(loadCollections);
-export const getCategories = cache(loadCategories);
+const loadCachedProducts = unstable_cache(
+  async () => (await loadProducts()).filter(isVisible),
+  ["storefront-products"],
+  { tags: [STOREFRONT_CATALOG_TAG] },
+);
 
-export const getProductPage = cache(async (slug: string) => {
-  const all = await getProducts();
-  const product = all.find((p) => p.slug === slug);
-  if (!product) return null;
-  const same = (p: Product) => p.name.trim().toLowerCase() === product.name.trim().toLowerCase();
-  const related = relatedIds(product).flatMap((id) => all.find((p) => p.id === id && !same(p)) || []);
-  const shown = new Set([product.id, ...related.map((p) => p.id)]);
-  return {
-    product,
-    colours: all.filter(same),
-    related,
-    favourites: all.filter((p) => p.featured && !shown.has(p.id) && !same(p)).slice(0, 4),
-  };
+const loadCachedCollections = unstable_cache(loadCollections, ["storefront-collections"], {
+  tags: [STOREFRONT_CATALOG_TAG],
 });
+
+const loadCachedCategories = unstable_cache(loadCategories, ["storefront-categories"], {
+  tags: [STOREFRONT_CATALOG_TAG],
+});
+
+const loadCachedProductPage = unstable_cache(
+  async (slug: string) => {
+    const page = await getStorefrontProductPage(slug);
+    if (!page) return null;
+    return {
+      product: toProduct(page.product),
+      colours: page.colours.map(toProduct),
+      related: page.related.map(toProduct),
+      favourites: page.favourites.map(toProduct),
+    };
+  },
+  ["storefront-product-page"],
+  { tags: [STOREFRONT_CATALOG_TAG] },
+);
+
+export const getSettings = cache((): Promise<StorefrontSettings> => loadCachedSettings());
+export const getProducts = cache(() => loadCachedProducts());
+export const getCollections = cache(() => loadCachedCollections());
+export const getCategories = cache(() => loadCachedCategories());
+export const getProductPage = cache((slug: string) => loadCachedProductPage(slug));

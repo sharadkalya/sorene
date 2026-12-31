@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminApi } from '@/backend/auth/requireAdmin';
+import { revalidateCatalogCache } from '@/backend/cache';
 import { jsonError } from '@/backend/http';
 import { deleteCategory, updateCategory } from '@/backend/features/catalog/catalog.service';
 
@@ -14,6 +15,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { id } = await params;
     const body: unknown = await request.json();
     const category = await updateCategory(id, body);
+    revalidateCatalogCache();
     return NextResponse.json({ success: true, category });
   } catch (error) {
     return jsonError(error);
@@ -28,6 +30,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   try {
     const { id } = await params;
     await deleteCategory(id);
+    revalidateCatalogCache();
     return NextResponse.json({ success: true });
   } catch (error) {
     return jsonError(error);

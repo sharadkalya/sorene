@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminApi } from '@/backend/auth/requireAdmin';
+import { revalidateCatalogCache } from '@/backend/cache';
 import { jsonError } from '@/backend/http';
 import {
   createCollection,
@@ -29,6 +30,7 @@ export async function POST(request: NextRequest) {
   try {
     const body: unknown = await request.json();
     const collection = await createCollection(body);
+    revalidateCatalogCache();
     return NextResponse.json({ success: true, collection }, { status: 201 });
   } catch (error) {
     return jsonError(error);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminApi } from '@/backend/auth/requireAdmin';
+import { revalidateThemeCache } from '@/backend/cache';
 import { jsonError } from '@/backend/http';
 import { getTheme, updateTheme } from '@/backend/features/settings/settings.service';
 
@@ -28,6 +29,7 @@ export async function PUT(request: NextRequest) {
     const body: unknown = await request.json();
     const theme = extractTheme(body);
     const updated = await updateTheme(theme);
+    revalidateThemeCache();
     return NextResponse.json({ success: true, data: { theme: updated } });
   } catch (error) {
     return jsonError(error);

@@ -243,7 +243,11 @@ function toAdminProductRecord(doc: PopulatedProduct): AdminProductRecord {
   };
 }
 
-async function attachProductImageAssets<T extends { images: string[] }>(
+function escapeRegExp(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export async function attachProductImageAssets<T extends { images: string[] }>(
   products: T[],
 ): Promise<(T & { imageAssets: ImageAsset[] })[]> {
   const urls = [...new Set(products.flatMap((product) => product.images))];
@@ -455,14 +459,37 @@ export async function getAdminProductById(id: string): Promise<AdminProductRecor
   return product;
 }
 
-export async function getProductBySlug(slug: string): Promise<ProductRecord | null> {
+export async function findProductBySlug(slug: string): Promise<ProductRecord | null> {
   await getMongoConnection();
   const doc = await ProductModel.findOne({ slug }).populate('categories collections').exec();
-  if (!doc) return null;
-  const [product] = await attachProductImageAssets([
-    toProductRecord(doc as unknown as PopulatedProduct),
-  ]);
-  return product;
+  return doc ? toProductRecord(doc as unknown as PopulatedProduct) : null;
+}
+
+export async function getProductBySlug(slug: string): Promise<ProductRecord | null> {
+  const product = await findProductBySlug(slug);
+  if (!product) return null;
+  const [hydrated] = await attachProductImageAssets([product]);
+  return hydrated;
+}
+
+/** Candidates needed around a product page: same-name colours, related ids and featured products. */
+export async function listProductPageCandidates(query: {
+  name: string;
+  relatedIds: string[];
+}): Promise<ProductRecord[]> {
+  await getMongoConnection();
+  const conditions: Record<string, unknown>[] = [
+    { name: { $regex: `^\\s*${escapeRegExp(query.name.trim())}\\s*$`, $options: 'i' } },
+    { featured: true },
+  ];
+  if (query.relatedIds.length > 0) conditions.push({ _id: { $in: query.relatedIds } });
+  const docs = await ProductModel.find({
+    status: { $in: VISIBLE_STATUS_VALUES },
+    $or: conditions,
+  })
+    .select('_id name slug price compareAtPrice images hoverImage status featured color')
+    .exec();
+  return docs.map((doc) => toProductRecord(doc as unknown as PopulatedProduct));
 }
 
 export async function productSlugExists(slug: string, excludeId?: string): Promise<boolean> {

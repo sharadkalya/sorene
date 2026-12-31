@@ -1,4 +1,5 @@
 import { after } from 'next/server';
+import { revalidateCatalogCache } from '@/backend/cache';
 import { buildPublicUrl, deleteObjectKeys, getStoredObject, putStoredObject } from '@/backend/integrations/storage/r2-storage';
 import {
   ImageProcessingError,
@@ -98,7 +99,10 @@ export async function processMediaImage(
       variants,
       placeholder: processed.placeholder,
     });
-    if (ready) return ready;
+    if (ready) {
+      revalidateCatalogCache();
+      return ready;
+    }
     return getMediaImageByKey(key);
   } catch (error) {
     if (uploadedKeys.length > 0) {

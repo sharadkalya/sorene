@@ -9,6 +9,7 @@ import {
   getStorefrontCatalog,
   getStorefrontCatalogFromQuery,
   getStorefrontProductBySlug,
+  getStorefrontProductPage,
   getStorefrontProducts,
   updateProduct,
 } from './catalog.service';
@@ -40,6 +41,9 @@ vi.mock('./catalog.repository', () => ({
   getActiveProductsBySlugs: vi.fn(),
   decrementProductStock: vi.fn(),
   getProductBySlug: vi.fn(),
+  findProductBySlug: vi.fn(),
+  listProductPageCandidates: vi.fn(),
+  attachProductImageAssets: vi.fn(),
   findCategoriesBySlugs: vi.fn(),
   findCollectionsBySlugs: vi.fn(),
   findExistingCategoryIds: vi.fn(),
@@ -106,6 +110,11 @@ beforeEach(() => {
   vi.mocked(repo.listProducts).mockResolvedValue([]);
   vi.mocked(repo.findExistingProductIds).mockResolvedValue([]);
   vi.mocked(repo.listVisibleProductsByIds).mockResolvedValue([]);
+  vi.mocked(repo.findProductBySlug).mockResolvedValue(null);
+  vi.mocked(repo.listProductPageCandidates).mockResolvedValue([]);
+  vi.mocked(repo.attachProductImageAssets).mockImplementation(async (products) =>
+    products.map((product) => ({ ...product, imageAssets: [] })),
+  );
 });
 
 describe('createCategory', () => {
@@ -741,6 +750,55 @@ describe('getStorefrontCatalogFromQuery', () => {
   });
 });
 
+describe('getStorefrontProductPage', () => {
+  const published = {
+    ...productRecord,
+    status: 'published' as const,
+    name: 'The Arch Bag',
+    slug: 'the-arch-bag',
+    relatedProducts: ['p2'],
+  };
+
+  it('loads only the product and targeted colour, related and featured candidates', async () => {
+    const colour = { ...productRecord, id: 'p3', slug: 'arch-red', name: ' the arch bag ', status: 'published' as const };
+    const related = { ...productRecord, id: 'p2', slug: 'other-bag', name: 'Other Bag', status: 'published' as const };
+    const featured = { ...productRecord, id: 'p4', slug: 'fav-bag', name: 'Fav Bag', status: 'published' as const, featured: true };
+    const featuredSameName = { ...colour, id: 'p5', featured: true };
+    vi.mocked(repo.findProductBySlug).mockResolvedValue(published);
+    vi.mocked(repo.listProductPageCandidates).mockResolvedValue([
+      published,
+      colour,
+      related,
+      featured,
+      featuredSameName,
+    ]);
+
+    const result = await getStorefrontProductPage('the-arch-bag');
+
+    expect(repo.findProductBySlug).toHaveBeenCalledWith('the-arch-bag');
+    expect(repo.listProductPageCandidates).toHaveBeenCalledWith({
+      name: 'The Arch Bag',
+      relatedIds: ['p2'],
+    });
+    expect(repo.attachProductImageAssets).toHaveBeenCalledTimes(1);
+    expect(repo.getProductBySlug).not.toHaveBeenCalled();
+    expect(repo.listProducts).not.toHaveBeenCalled();
+    expect(result?.product.id).toBe('p1');
+    expect(result?.colours.map((p) => p.id)).toEqual(['p1', 'p3', 'p5']);
+    expect(result?.related.map((p) => p.id)).toEqual(['p2']);
+    expect(result?.favourites.map((p) => p.id)).toEqual(['p4']);
+  });
+
+  it('returns null for missing or hidden products without loading candidates', async () => {
+    await expect(getStorefrontProductPage('missing')).resolves.toBeNull();
+    expect(repo.listProductPageCandidates).not.toHaveBeenCalled();
+
+    vi.mocked(repo.findProductBySlug).mockResolvedValue({ ...published, status: 'draft' });
+    await expect(getStorefrontProductPage('draft')).resolves.toBeNull();
+    expect(repo.listProductPageCandidates).not.toHaveBeenCalled();
+  });
+});
+
 describe('getStorefrontProductBySlug', () => {
   it('returns visible products including out of stock and coming soon', async () => {
     vi.mocked(repo.getProductBySlug).mockResolvedValue({
@@ -811,6 +869,8 @@ describe('getStorefrontProducts', () => {
     expect(result).toEqual([productRecord]);
   });
 });
+
+
 
 describe('getStorefrontCatalog', () => {
   it('shows only featured products for the featured sort', async () => {

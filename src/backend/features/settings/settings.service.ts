@@ -1,8 +1,16 @@
+import { unstable_cache } from 'next/cache';
 import { AppError } from '@/backend/errors';
+import { SITE_THEME_TAG } from '@/backend/cache';
 import { isBuildPhase } from '@/common/env';
 import { DEFAULT_THEME } from '@/common/themes';
 import { getOrCreateSettings, updateSettingsTheme } from './settings.repository';
 import { formatIssues, themeSchema } from './settings.validation';
+
+const loadCachedTheme = unstable_cache(
+  async () => (await getOrCreateSettings()).theme,
+  ['site-theme'],
+  { tags: [SITE_THEME_TAG] },
+);
 
 /**
  * Resolve the active theme, tolerating the build phase and a missing/unreachable
@@ -19,8 +27,7 @@ export async function getTheme(): Promise<string> {
   }
 
   try {
-    const settings = await getOrCreateSettings();
-    return settings.theme;
+    return await loadCachedTheme();
   } catch (error) {
     console.error('Error fetching theme from DB, using default theme:', error);
     return DEFAULT_THEME;

@@ -13,8 +13,13 @@ vi.mock('@/backend/features/storefront/storefront.service', () => ({
   updateStorefrontSettings: vi.fn(),
 }));
 
+vi.mock('@/backend/cache', () => ({
+  revalidateSettingsCache: vi.fn(),
+}));
+
 import { revalidatePath } from 'next/cache';
 import { requireAdminApi } from '@/backend/auth/requireAdmin';
+import { revalidateSettingsCache } from '@/backend/cache';
 import { updateStorefrontSettings } from '@/backend/features/storefront/storefront.service';
 import { AppError } from '@/backend/errors';
 import { defaultSettings } from '@/lib/storefront/settings';
@@ -23,6 +28,7 @@ import { PUT } from './route';
 const requireAdminMock = vi.mocked(requireAdminApi);
 const updateMock = vi.mocked(updateStorefrontSettings);
 const revalidateMock = vi.mocked(revalidatePath);
+const revalidateSettingsCacheMock = vi.mocked(revalidateSettingsCache);
 
 function request(body: unknown) {
   return new NextRequest('http://localhost/api/admin/storefront', {
@@ -52,6 +58,7 @@ describe('PUT /api/admin/storefront', () => {
     expect(response.status).toBe(200);
     expect(body).toEqual({ success: true, settings: defaultSettings });
     expect(updateMock).toHaveBeenCalledWith(defaultSettings);
+    expect(revalidateSettingsCacheMock).toHaveBeenCalled();
     expect(revalidateMock).toHaveBeenCalledWith('/', 'layout');
     expect(revalidateMock).toHaveBeenCalledWith('/shop/products/[slug]', 'page');
   });

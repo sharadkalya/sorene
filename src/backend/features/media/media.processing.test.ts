@@ -4,6 +4,10 @@ vi.mock('next/server', () => ({
   after: vi.fn(),
 }));
 
+vi.mock('@/backend/cache', () => ({
+  revalidateCatalogCache: vi.fn(),
+}));
+
 vi.mock('@/common/env', () => ({
   getImageWebpQuality: vi.fn(() => 85),
 }));
@@ -33,6 +37,7 @@ vi.mock('./media.repository', () => ({
 }));
 
 import { after } from 'next/server';
+import { revalidateCatalogCache } from '@/backend/cache';
 import {
   deleteObjectKeys,
   getStoredObject,
@@ -59,6 +64,7 @@ const putStoredMock = vi.mocked(putStoredObject);
 const deleteKeysMock = vi.mocked(deleteObjectKeys);
 const processBufferMock = vi.mocked(processImageBuffer);
 const afterMock = vi.mocked(after);
+const revalidateCatalogCacheMock = vi.mocked(revalidateCatalogCache);
 
 const ORIGINAL_KEY = 'catalog/123e4567-e89b-12d3-a456-426614174000.jpg';
 
@@ -171,6 +177,7 @@ describe('processMediaImage', () => {
     });
     expect(markFailedMock).not.toHaveBeenCalled();
     expect(deleteKeysMock).not.toHaveBeenCalled();
+    expect(revalidateCatalogCacheMock).toHaveBeenCalled();
     expect(result?.status).toBe('ready');
   });
 
