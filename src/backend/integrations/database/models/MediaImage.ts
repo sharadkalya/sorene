@@ -22,6 +22,7 @@ export interface IMediaImage {
   originalSize: number;
   originalContentType: string;
   variants: IMediaImageVariant[];
+  placeholder: string | null;
   status: ImageProcessingStatus;
   error: string | null;
   attempts: number;
@@ -53,6 +54,7 @@ const MediaImageSchema = new mongoose.Schema<IMediaImage>(
     originalSize: { type: Number, default: 0, min: 0 },
     originalContentType: { type: String, default: '', trim: true },
     variants: { type: [MediaImageVariantSchema], default: [] },
+    placeholder: { type: String, default: null },
     status: {
       type: String,
       enum: [...IMAGE_PROCESSING_STATUSES],

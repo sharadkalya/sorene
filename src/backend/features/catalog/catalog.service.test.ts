@@ -9,6 +9,7 @@ import {
   getStorefrontCatalog,
   getStorefrontCatalogFromQuery,
   getStorefrontProductBySlug,
+  getStorefrontProducts,
   updateProduct,
 } from './catalog.service';
 import * as repo from './catalog.repository';
@@ -791,6 +792,23 @@ describe('getRelatedProducts', () => {
   it('returns no related products when none are configured', async () => {
     await expect(getRelatedProducts(productRecord)).resolves.toEqual([]);
     expect(repo.listVisibleProductsByIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('getStorefrontProducts', () => {
+  it('lists visible products without taxonomy or count queries', async () => {
+    vi.mocked(repo.listProducts).mockResolvedValue([productRecord]);
+
+    const result = await getStorefrontProducts();
+
+    expect(repo.listProducts).toHaveBeenCalledWith({
+      statuses: expect.arrayContaining(['published', 'out_of_stock', 'coming_soon']),
+    });
+    expect(repo.listCategories).not.toHaveBeenCalled();
+    expect(repo.listCollections).not.toHaveBeenCalled();
+    expect(repo.countActiveProductsByCategory).not.toHaveBeenCalled();
+    expect(repo.countActiveProductsByCollection).not.toHaveBeenCalled();
+    expect(result).toEqual([productRecord]);
   });
 });
 

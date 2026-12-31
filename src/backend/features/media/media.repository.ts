@@ -31,6 +31,7 @@ function toMediaImageRecord(doc: DocWithId<IMediaImage>): MediaImageRecord {
     originalSize: doc.originalSize ?? 0,
     originalContentType: doc.originalContentType ?? '',
     variants: (doc.variants ?? []).map(toVariant),
+    placeholder: doc.placeholder ?? null,
     status: doc.status,
     error: doc.error ?? null,
     attempts: doc.attempts ?? 0,
@@ -52,6 +53,7 @@ export function toImageAsset(record: MediaImageRecord): ImageAsset {
     originalFormat: record.originalFormat,
     originalSize: record.originalSize,
     variants: record.variants,
+    placeholder: record.placeholder ?? null,
     status: record.status,
     error: record.error,
     createdAt: record.createdAt,
@@ -161,6 +163,7 @@ export interface ReadyMediaImageInput {
   originalFormat: string;
   originalSize: number;
   variants: ImageVariant[];
+  placeholder?: string | null;
 }
 
 /** Persist processed metadata only after the image reaches the ready state. */
@@ -180,6 +183,7 @@ export async function markMediaImageReady(
         originalFormat: input.originalFormat,
         originalSize: input.originalSize,
         variants: input.variants,
+        placeholder: input.placeholder ?? null,
         processingStartedAt: null,
         processedAt: new Date(),
       },

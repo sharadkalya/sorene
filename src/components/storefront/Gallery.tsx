@@ -82,7 +82,7 @@ export function Gallery({ product: p, frame, hidden }: Props) {
                 setZoom(zoomedIn ? { i: -1, origin } : { i, origin });
               }}
             >
-              <Photo src={src} assets={p.imageAssets} eager={i === 0} sizes="(min-width: 1080px) 40vw, (min-width: 768px) 50vw, 100vw" alt={n > 1 ? `${label}, photo ${i + 1}` : label} style={{ transformOrigin: zoom.origin }} />
+              <Photo src={src} assets={p.imageAssets} eager={i === 0} fetchPriority={i === 0 ? "high" : undefined} sizes="(min-width: 1080px) 40vw, (min-width: 768px) 50vw, 100vw" alt={n > 1 ? `${label}, photo ${i + 1}` : label} style={{ transformOrigin: zoom.origin }} />
             </div>
           ))}
         </div>

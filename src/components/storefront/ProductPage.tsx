@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import ReactDOM from "react-dom";
 import type { Product, StorefrontSettings } from "@/types/storefront";
 import { useAnalytics } from "@/lib/analytics/useAnalytics";
 import { activeTaxa, canBuy, money, pouchFor, priceLine, productHref, returnsLine, statusOf, taxonName } from "@/lib/storefront/product";
@@ -10,6 +11,7 @@ import { DaylightSection } from "./DaylightSection";
 import { HintSheet, HintTag } from "./DropHint";
 import { Gallery } from "./Gallery";
 import { PouchIcon, ReturnIcon, VanIcon } from "./icons";
+import { photoSource } from "./Photo";
 import { ProductCard } from "./ProductCard";
 import { ProductDetails } from "./ProductDetails";
 import { useCart } from "./useBag";
@@ -54,6 +56,15 @@ export function ProductPage({ product: p, colours, related, favourites, settings
   const included = (p.whatsIncluded || []).some((x) => /pouch|dust/i.test(x));
   const cord = p.color?.hex || "var(--sv-ink)";
   const { labels } = settings;
+  const firstPhoto = p.images[0] ? photoSource(p.images[0], p.imageAssets) : null;
+  if (firstPhoto) {
+    ReactDOM.preload(firstPhoto.src, {
+      as: "image",
+      imageSrcSet: firstPhoto.srcSet,
+      imageSizes: "(min-width: 1080px) 40vw, (min-width: 768px) 50vw, 100vw",
+      fetchPriority: "high",
+    });
+  }
 
   // On phones, the buy bar comes back once the buttons have scrolled away.
   useEffect(() => {

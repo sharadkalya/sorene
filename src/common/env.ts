@@ -97,6 +97,17 @@ export function getR2PublicUrl(): string {
   return readRequired('R2_PUBLIC_URL');
 }
 
+/** Origin of the public media base URL, or undefined when it is unset or invalid. */
+export function getR2PublicOrigin(): string | undefined {
+  const value = process.env.R2_PUBLIC_URL?.trim();
+  if (!value) return undefined;
+  try {
+    return new URL(value).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 /** WebP quality used for generated image variants (1-100). Defaults to 85. */
 export function getImageWebpQuality(): number {
   const raw = process.env.IMAGE_WEBP_QUALITY?.trim();

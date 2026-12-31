@@ -187,6 +187,7 @@ Tracks one uploaded original image and its generated responsive WebP variants. P
 | `originalSize` | `Number` | default `0`, ≥0; original file size in bytes |
 | `originalContentType` | `String` | default `''`; stored R2 content type used for validation |
 | `variants` | `[ImageVariant]` | default `[]`; each has `key`, `url`, `width`, `height`, `format` and `size` |
+| `placeholder` | `String` | nullable; tiny 24px WebP data-URI preview generated with the variants for progressive image display |
 | `status` | `String` | enum `uploaded` / `processing` / `ready` / `failed`, default `uploaded` |
 | `error` | `String` | optional, default `null`; safe failure message shown to admins |
 | `attempts` | `Number` | default `0`, min `0`; incremented atomically when processing is claimed |
@@ -196,7 +197,7 @@ Tracks one uploaded original image and its generated responsive WebP variants. P
 
 Indexes: `{ originalKey: 1 }` (unique), `{ originalUrl: 1 }`, `{ status: 1, processingStartedAt: 1 }`.
 
-Processing is idempotent: upload confirmation upserts by `originalKey`, a conditional update claims `uploaded`/`failed` records (or stale `processing` leases) and increments `attempts`, and variant object keys are deterministic (`<original-base>-<width>.webp`) so retries overwrite instead of creating duplicate assets. Variant metadata is written to the record only after every variant upload succeeds. Failures mark the record `failed` with a safe error, partial variant uploads are cleaned up, and processing leases older than five minutes are treated as failed/timed out when read or retried so records do not remain stuck in `processing`.
+Processing is idempotent: upload confirmation upserts by `originalKey`, a conditional update claims `uploaded`/`failed` records (or stale `processing` leases) and increments `attempts`, and variant object keys are deterministic (`<original-base>-<width>.webp`) so retries overwrite instead of creating duplicate assets. Variant metadata and the inline placeholder preview are written to the record only after every variant upload succeeds. Records processed before placeholders existed keep `placeholder: null` and display without the preview. Failures mark the record `failed` with a safe error, partial variant uploads are cleaned up, and processing leases older than five minutes are treated as failed/timed out when read or retried so records do not remain stuck in `processing`.
 
 ## Customer
 

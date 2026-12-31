@@ -32,6 +32,8 @@ export interface ImageAsset {
   originalFormat: string | null;
   originalSize: number;
   variants: ImageVariant[];
+  /** Tiny inline data-URI preview shown while the full image loads. */
+  placeholder?: string | null;
   status: ImageProcessingStatus;
   error: string | null;
   createdAt?: string;

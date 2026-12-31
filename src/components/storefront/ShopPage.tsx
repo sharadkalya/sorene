@@ -101,11 +101,11 @@ export function ShopPage({ products, settings }: Props) {
         {showFeature && (
           <Link href={featured ? `/shop/products/${featured.slug}` : "/shop"} className="sv-feature">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={feature.imageUrl} alt={feature.alt || featured?.name || ""} />
+            <img src={feature.imageUrl} alt={feature.alt || featured?.name || ""} loading="eager" fetchPriority="high" decoding="async" />
           </Link>
         )}
-        {list.map((p) => (
-          <ProductCard key={p.id} product={p} settings={settings} />
+        {list.map((p, index) => (
+          <ProductCard key={p.id} product={p} settings={settings} eager={index === 0} />
         ))}
         {!list.length && (
           <div className="col-span-full pt-14 text-center">

@@ -36,6 +36,12 @@ describe('processImageBuffer', () => {
       size: input.length,
     });
     expect(result.variants.map((variant) => variant.width)).toEqual([320, 640, 1200, 2000]);
+    expect(result.placeholder.startsWith('data:image/webp;base64,')).toBe(true);
+    const placeholderMetadata = await sharp(
+      Buffer.from(result.placeholder.split(',')[1], 'base64'),
+    ).metadata();
+    expect(placeholderMetadata.format).toBe('webp');
+    expect(placeholderMetadata.width).toBe(24);
 
     for (const variant of result.variants) {
       expect(variant.format).toBe('webp');

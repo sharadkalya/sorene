@@ -90,6 +90,7 @@ const processed = {
     { width: 320, height: 213, format: 'webp' as const, buffer: Buffer.from('v320') },
     { width: 640, height: 427, format: 'webp' as const, buffer: Buffer.from('v640') },
   ],
+  placeholder: 'data:image/webp;base64,cHJldmlldw==',
 };
 
 beforeEach(() => {
@@ -166,6 +167,7 @@ describe('processMediaImage', () => {
       originalFormat: 'jpeg',
       originalSize: 1024,
       variants: ready.variants,
+      placeholder: processed.placeholder,
     });
     expect(markFailedMock).not.toHaveBeenCalled();
     expect(deleteKeysMock).not.toHaveBeenCalled();

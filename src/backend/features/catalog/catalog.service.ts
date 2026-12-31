@@ -459,6 +459,11 @@ export async function getStorefrontCollectionsWithCounts(): Promise<{
   return { collections, counts };
 }
 
+/** Visible storefront products only, without taxonomy or count queries. */
+export async function getStorefrontProducts(): Promise<ProductRecord[]> {
+  return repo.listProducts({ statuses: STOREFRONT_STATUS_VALUES });
+}
+
 export async function getStorefrontCatalogFromQuery(input: unknown): Promise<StorefrontCatalog> {
   const parsed = storefrontCatalogQuerySchema.safeParse(input);
   if (!parsed.success) throw new AppError('VALIDATION_ERROR', formatIssues(parsed.error));

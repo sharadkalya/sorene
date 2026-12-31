@@ -50,6 +50,7 @@ function toConfirmedMediaUpload(record: MediaImageRecord): ConfirmedMediaUpload 
     originalFormat: record.originalFormat,
     originalSize: record.originalSize,
     variants: record.variants,
+    placeholder: record.placeholder ?? null,
     status: record.status,
     error: record.error,
     createdAt: record.createdAt,

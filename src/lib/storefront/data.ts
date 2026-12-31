@@ -1,8 +1,9 @@
+import { cache } from "react";
 import type { Product, StorefrontSettings, Taxon } from "@/types/storefront";
 import {
-  getStorefrontCatalog,
   getStorefrontCategories,
   getStorefrontCollections,
+  getStorefrontProducts,
 } from "@/backend/features/catalog/catalog.service";
 import type { ProductRecord } from "@/backend/features/catalog/catalog.types";
 import { getSavedStorefrontSettings } from "@/backend/features/storefront/storefront.service";
@@ -41,6 +42,7 @@ function toProduct(p: ProductRecord): Product {
         width: variant.width,
         height: variant.height,
       })),
+      placeholder: asset.placeholder ?? null,
     })),
     hoverImage: p.hoverImage,
     lifestyleImage: p.lifestyleImage ?? null,
@@ -71,8 +73,8 @@ function toProduct(p: ProductRecord): Product {
 }
 
 async function loadProducts(): Promise<Product[]> {
-  const catalog = await getStorefrontCatalog({});
-  return catalog.products.map(toProduct);
+  const products = await getStorefrontProducts();
+  return products.map(toProduct);
 }
 
 async function loadCollections(): Promise<Taxon[]> {
@@ -90,12 +92,12 @@ async function loadSavedSettings(): Promise<unknown | null> {
 /** Ids of related products, in the order chosen in admin. */
 const relatedIds = (p: Product) => p.relatedProducts || [];
 
-export const getSettings = async (): Promise<StorefrontSettings> => withDefaults(await loadSavedSettings());
-export const getProducts = async () => (await loadProducts()).filter(isVisible);
-export const getCollections = loadCollections;
-export const getCategories = loadCategories;
+export const getSettings = cache(async (): Promise<StorefrontSettings> => withDefaults(await loadSavedSettings()));
+export const getProducts = cache(async () => (await loadProducts()).filter(isVisible));
+export const getCollections = cache(loadCollections);
+export const getCategories = cache(loadCategories);
 
-export async function getProductPage(slug: string) {
+export const getProductPage = cache(async (slug: string) => {
   const all = await getProducts();
   const product = all.find((p) => p.slug === slug);
   if (!product) return null;
@@ -108,4 +110,4 @@ export async function getProductPage(slug: string) {
     related,
     favourites: all.filter((p) => p.featured && !shown.has(p.id) && !same(p)).slice(0, 4),
   };
-}
+});

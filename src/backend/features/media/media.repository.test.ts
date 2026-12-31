@@ -48,6 +48,7 @@ function doc(overrides: Record<string, unknown> = {}) {
     originalSize: 2048,
     originalContentType: 'image/jpeg',
     variants: [],
+    placeholder: null,
     status: 'uploaded',
     error: null,
     attempts: 0,
@@ -164,6 +165,7 @@ describe('media.repository processing transitions', () => {
       originalFormat: 'jpeg',
       originalSize: 2048,
       variants,
+      placeholder: 'data:image/webp;base64,cHJldmlldw==',
     });
 
     const [filter, update] = findOneAndUpdateMock.mock.calls[0];
@@ -176,6 +178,7 @@ describe('media.repository processing transitions', () => {
         originalHeight: 800,
         originalFormat: 'jpeg',
         variants,
+        placeholder: 'data:image/webp;base64,cHJldmlldw==',
       }),
     });
     expect(result?.variants).toEqual(variants);

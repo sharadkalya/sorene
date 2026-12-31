@@ -7,6 +7,8 @@ import {
 
 export const MAX_IMAGE_DIMENSION = 12000;
 export const MAX_IMAGE_PIXELS = 50_000_000;
+const PLACEHOLDER_WIDTH = 24;
+const PLACEHOLDER_QUALITY = 30;
 
 const SUPPORTED_FORMATS: Record<string, string> = {
   jpeg: 'image/jpeg',
@@ -52,6 +54,8 @@ export interface ProcessedImage {
     size: number;
   };
   variants: ProcessedImageVariant[];
+  /** Data-URI preview small enough to inline in the page. */
+  placeholder: string;
 }
 
 export function normalizeImageContentType(value: string): string {
@@ -169,6 +173,22 @@ export async function processImageBuffer(
     });
   }
 
+  let placeholder: string;
+  try {
+    const preview = await sharp(input, {
+      failOn: 'error',
+      limitInputPixels: maxPixels,
+      animated: false,
+    })
+      .rotate()
+      .resize({ width: PLACEHOLDER_WIDTH, withoutEnlargement: true })
+      .webp({ quality: PLACEHOLDER_QUALITY })
+      .toBuffer();
+    placeholder = `data:image/webp;base64,${preview.toString('base64')}`;
+  } catch {
+    throw new ImageProcessingError('Image file is corrupted or could not be read.');
+  }
+
   return {
     original: {
       width: orientedWidth,
@@ -177,5 +197,6 @@ export async function processImageBuffer(
       size: input.length,
     },
     variants,
+    placeholder,
   };
 }

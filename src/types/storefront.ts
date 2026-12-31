@@ -11,6 +11,7 @@ export type ImageAsset = {
   originalWidth?: number | null;
   originalHeight?: number | null;
   variants?: ImageVariant[];
+  placeholder?: string | null;
 };
 
 export type Taxon = { id: string; name: string; slug: string; isActive?: boolean };

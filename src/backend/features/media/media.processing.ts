@@ -96,6 +96,7 @@ export async function processMediaImage(
       originalFormat: processed.original.format,
       originalSize: processed.original.size,
       variants,
+      placeholder: processed.placeholder,
     });
     if (ready) return ready;
     return getMediaImageByKey(key);
