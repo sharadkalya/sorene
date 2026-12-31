@@ -1,20 +1,45 @@
 "use client";
 
-import { useRef, useState, type RefObject } from "react";
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import Lightbox from "yet-another-react-lightbox";
+import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
+import Fullscreen from "yet-another-react-lightbox/plugins/fullscreen";
+import "yet-another-react-lightbox/styles.css";
+import "yet-another-react-lightbox/plugins/thumbnails.css";
 import type { Product } from "@/types/storefront";
 import { useAnalytics } from "@/lib/analytics/useAnalytics";
+import { buildProductLightboxSlides } from "@/frontend/features/storefront/product-gallery";
 import { PhotoArrow } from "./icons";
 import { Photo } from "./Photo";
 
 type Props = { product: Product; frame: RefObject<HTMLDivElement | null>; hidden: boolean };
 
+interface LightboxZoomRef {
+  zoom: number;
+  minZoom: number;
+  maxZoom: number;
+  offsetX: number;
+  offsetY: number;
+  disabled: boolean;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  changeZoom: (targetZoom: number, rapid?: boolean, dx?: number, dy?: number) => void;
+}
+
 export function Gallery({ product: p, frame, hidden }: Props) {
   const { trackProductGalleryInteraction } = useAnalytics();
   const rail = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const [zoom, setZoom] = useState({ i: -1, origin: "50% 50%" });
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const zoomRef = useRef<LightboxZoomRef | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
   const n = p.images.length;
   const label = [p.name, p.color?.name].filter(Boolean).join(", ");
+  const slides = useMemo(
+    () => buildProductLightboxSlides(p.images, p.imageAssets, label),
+    [p.images, p.imageAssets, label],
+  );
 
   const go = (i: number) => {
     const el = rail.current;
@@ -30,7 +55,53 @@ export function Gallery({ product: p, frame, hidden }: Props) {
       });
     }
     setAt(i);
-    setZoom({ i: -1, origin: "50% 50%" });
+  };
+
+  const openLightbox = (index: number) => {
+    setAt(index);
+    setLightboxOpen(true);
+    trackProductGalleryInteraction({
+      item_id: p.slug,
+      item_name: p.name,
+      action: "open",
+      image_index: index,
+      image_count: n,
+    });
+  };
+
+  const handleImagePointerDown = (event: ReactPointerEvent<HTMLImageElement>) => {
+    if (event.isPrimary === false) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const zoom = zoomRef.current;
+    if (!zoom || zoom.disabled) return;
+
+    const delay = event.pointerType === "touch" ? 300 : 500;
+    const last = lastTapRef.current;
+    const isDoubleTap =
+      last !== null &&
+      event.timeStamp - last.time < delay &&
+      Math.hypot(event.clientX - last.x, event.clientY - last.y) < 30;
+
+    if (!isDoubleTap) {
+      lastTapRef.current = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+      return;
+    }
+
+    lastTapRef.current = null;
+
+    if (zoom.zoom > 1) {
+      zoom.changeZoom(zoom.minZoom, false);
+      return;
+    }
+
+    const targetZoom = Math.min(zoom.maxZoom, zoom.zoom * 2);
+    if (targetZoom <= zoom.zoom) return;
+
+    const container = event.currentTarget.closest<HTMLElement>(".yarl__container");
+    const rect = container?.getBoundingClientRect();
+    const dx = rect ? event.clientX - rect.left - rect.width / 2 : 0;
+    const dy = rect ? event.clientY - rect.top - rect.height / 2 : 0;
+    zoom.changeZoom(targetZoom, false, dx, dy);
   };
 
   return (
@@ -59,30 +130,19 @@ export function Gallery({ product: p, frame, hidden }: Props) {
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
               e.preventDefault();
               go((at + (e.key === "ArrowRight" ? 1 : n - 1)) % n);
+            } else if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openLightbox(at);
             }
           }}
         >
           {p.images.map((src, i) => (
             <div
               key={src}
-              className={`sv-slide ${src === p.lifestyleImage ? "sv-slide-full" : ""} ${zoom.i === i ? "sv-slide-zoom" : ""}`}
-              onClick={(e) => {
-                const b = e.currentTarget.getBoundingClientRect();
-                const origin = `${(((e.clientX - b.left) / b.width) * 100).toFixed(0)}% ${(((e.clientY - b.top) / b.height) * 100).toFixed(0)}%`;
-                const zoomedIn = zoom.i === i;
-                if (!zoomedIn) {
-                  trackProductGalleryInteraction({
-                    item_id: p.slug,
-                    item_name: p.name,
-                    action: "open",
-                    image_index: i,
-                    image_count: n,
-                  });
-                }
-                setZoom(zoomedIn ? { i: -1, origin } : { i, origin });
-              }}
+              className={`sv-slide ${src === p.lifestyleImage ? "sv-slide-full" : ""}`}
+              onClick={() => openLightbox(i)}
             >
-              <Photo src={src} assets={p.imageAssets} eager={i === 0} fetchPriority={i === 0 ? "high" : undefined} sizes="(min-width: 1080px) 40vw, (min-width: 768px) 50vw, 100vw" alt={n > 1 ? `${label}, photo ${i + 1}` : label} style={{ transformOrigin: zoom.origin }} />
+              <Photo src={src} assets={p.imageAssets} eager={i === 0} fetchPriority={i === 0 ? "high" : undefined} sizes="(min-width: 1080px) 40vw, (min-width: 768px) 50vw, 100vw" alt={n > 1 ? `${label}, photo ${i + 1}` : label} />
             </div>
           ))}
         </div>
@@ -94,6 +154,15 @@ export function Gallery({ product: p, frame, hidden }: Props) {
           </>
         )}
       </div>
+      <Lightbox
+        open={lightboxOpen}
+        close={() => setLightboxOpen(false)}
+        index={at}
+        slides={slides}
+        plugins={[Zoom, Thumbnails, Fullscreen]}
+        zoom={{ ref: zoomRef, maxZoomPixelRatio: 1, doubleClickDelay: 0, doubleTapDelay: 0 }}
+        carousel={{ imageProps: { onPointerDown: handleImagePointerDown } }}
+      />
     </div>
   );
 }

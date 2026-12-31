@@ -1,5 +1,5 @@
 import type { Slide } from 'yet-another-react-lightbox';
-import { findImageAssetByUrl, type ImageAsset, type ImageVariant } from '@/common/media';
+import type { ImageAsset, ImageVariant } from '@/types/storefront';
 
 export const LIGHTBOX_MAX_IMAGE_WIDTH = 2000;
 
@@ -7,9 +7,11 @@ export type ProductLightboxSlide = Slide & {
   thumbnail?: string;
 };
 
-function selectVariants(asset: ImageAsset | null): ImageVariant[] {
+type GalleryVariant = NonNullable<ImageVariant[]>[number];
+
+function selectVariants(asset: ImageAsset | null | undefined): GalleryVariant[] {
   if (!asset) return [];
-  return asset.variants
+  return [...(asset.variants ?? [])]
     .filter(
       (variant) =>
         variant.width > 0 &&
@@ -20,7 +22,7 @@ function selectVariants(asset: ImageAsset | null): ImageVariant[] {
     .sort((a, b) => a.width - b.width);
 }
 
-function selectThumbnailUrl(variants: ImageVariant[]): string | undefined {
+function selectThumbnailUrl(variants: GalleryVariant[]): string | undefined {
   if (variants.length === 0) return undefined;
   return (variants.find((variant) => variant.width >= 320) ?? variants[variants.length - 1]).url;
 }
@@ -31,11 +33,11 @@ function selectThumbnailUrl(variants: ImageVariant[]): string | undefined {
  */
 export function buildProductLightboxSlides(
   images: readonly string[],
-  imageAssets: readonly ImageAsset[] | undefined,
+  imageAssets: readonly ImageAsset[] | null | undefined,
   alt: string,
 ): ProductLightboxSlide[] {
   return images.map((src) => {
-    const asset = findImageAssetByUrl(imageAssets, src);
+    const asset = imageAssets?.find((item) => item.originalUrl === src || item.variants?.some((v) => v.url === src));
     const variants = selectVariants(asset);
 
     if (variants.length === 0) {
